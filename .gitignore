@@ -1,0 +1,13 @@
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# local-only Claude Code files
+.claude/settings.local.json
+.claude/worktrees/
+
+# never commit secrets
+.env
+.env.*
