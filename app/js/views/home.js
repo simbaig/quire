@@ -3,6 +3,16 @@ import { S, today, finishedWith, finishEvents, streaks, dayMap, timeLeft, pct, t
 import { icon, esc, coverHTML, ring, pbar, fmtMin, fmtDate, stars, greeting, plural, strHash } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { openProgress, planLine } from '../flows.js';
+import { syncState } from '../sync.js';
+
+/** Small cloud-sync status button (only when sync is on); app.js keeps it live. */
+export function syncChip() {
+  const st = syncState();
+  if (!st.connected) return '';
+  const cls = st.busy ? 'busy' : st.error ? 'err' : 'ok';
+  const tip = st.busy ? 'Syncing…' : st.error ? `Sync problem: ${esc(st.error)}` : st.last ? 'Synced' : 'Sync on';
+  return `<a class="icon-btn sync-chip ${cls}" href="#/settings" aria-label="${tip}" data-tip="${tip}">${icon(st.error ? 'alert' : 'repeat')}</a>`;
+}
 
 const PD_QUOTES = [
   ['I declare after all there is no enjoyment like reading!', 'Jane Austen, Pride and Prejudice'],
@@ -87,6 +97,7 @@ export default {
         <div><div class="eyebrow">${fmtDate(t)}</div><h1>${greeting()}${st.name ? `, <em>${esc(st.name)}</em>` : ''}</h1></div>
         <div class="row gap-s">
           ${app.installPrompt ? `<button class="icon-btn glow-btn" data-act="install" aria-label="Install app" data-tip="Install Quire">${icon('phone')}</button>` : ''}
+          ${syncChip()}
           <a class="icon-btn" href="#/settings" aria-label="Settings">${icon('settings')}</a>
         </div>
       </header>

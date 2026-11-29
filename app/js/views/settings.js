@@ -33,7 +33,8 @@ function syncCard() {
   return `<section class="card rise" id="sync">
     <div class="card-h"><h3>${icon('repeat')} Sync between devices</h3><span class="sync-pill ${st.error ? 'err' : 'ok'}">${st.error ? 'Problem' : 'On'}</span></div>
     <p class="sm">${st.error ? `<span class="danger-t">${esc(st.error)}</span>` : `Last synced ${ago(st.last)}.`}</p>
-    <p class="muted sm">Changes sync a few seconds after you make them, and whenever you open the app.</p>
+    <p class="muted sm">Changes upload about a second after you make them. The app checks for the other device's changes when you open it, when you come back to it, and every 30 seconds while it's open.</p>
+    <p class="muted xs">This copy of Quire: <b>${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</b> — use the same address on every device you sync.</p>
     <div class="row gap-s wrap mt-s"><button class="btn btn-primary" data-act="syncNow">${icon('repeat')} Sync now</button><button class="btn" data-act="syncLink">${icon('phone')} Link another device</button><button class="btn btn-ghost danger-t" data-act="syncOff">Turn off</button></div>
   </section>`;
 }

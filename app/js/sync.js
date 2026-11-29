@@ -125,15 +125,26 @@ export function disconnect() { cfg = null; persist(); emit(); }
 
 /** Start automatic syncing: on launch, a few seconds after changes, when the app comes back to the foreground, and when the network returns. */
 export function initSync() {
+  let dirty = false;
+  const run = () => { dirty = false; return syncNow().catch(() => {}); };
+  // upload quickly after a change (short pause so a burst of edits goes up together)
   hooks.afterSave = () => {
     if (!cfg || applying) return;
+    dirty = true;
     clearTimeout(timer);
-    timer = setTimeout(() => syncNow().catch(() => {}), 4000);
+    timer = setTimeout(run, 1200);
   };
-  const soon = () => { if (cfg && Date.now() - (cfg.last || 0) > 20000) syncNow().catch(() => {}); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
-  addEventListener('online', soon);
-  if (cfg) syncNow().catch(() => {});
+  // leaving the app or switching tabs: send pending changes right away; coming back: pull the latest
+  document.addEventListener('visibilitychange', () => {
+    if (!cfg) return;
+    if (document.hidden) { if (dirty) { clearTimeout(timer); run(); } }
+    else if (Date.now() - (cfg.last || 0) > 3000) run();
+  });
+  addEventListener('pageshow', () => { if (cfg && Date.now() - (cfg.last || 0) > 3000) run(); });
+  addEventListener('online', () => { if (cfg) run(); });
+  // while the app is open, check for changes from the other device every 30 seconds
+  setInterval(() => { if (cfg && !document.hidden) run(); }, 30000);
+  if (cfg) run();
 }
 
 /** QR code (SVG) for linking another device. Loaded on demand. */

@@ -230,7 +230,18 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   render('nav');
   document.body.classList.add('ready');
   // background sync: re-render when another device's changes arrive (but never while typing)
+  let lastErr = '';
   onSync((st, changed) => {
+    // keep any sync indicator on screen up to date
+    document.querySelectorAll('.sync-chip').forEach((el) => {
+      el.classList.toggle('busy', !!st.busy);
+      el.classList.toggle('err', !st.busy && !!st.error);
+      el.classList.toggle('ok', !st.busy && !st.error);
+      const tip = st.busy ? 'Syncing…' : st.error ? `Sync problem: ${st.error}` : 'Synced';
+      el.dataset.tip = tip; el.setAttribute('aria-label', tip);
+    });
+    if (st.error && !st.busy && st.error !== lastErr) { lastErr = st.error; toast(`Sync: ${st.error}`, 'alert', 5000); }
+    if (!st.error) lastErr = '';
     if (changed) {
       const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       app.applyTheme();
