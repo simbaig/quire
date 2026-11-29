@@ -12,12 +12,9 @@ Then open http://localhost:5180. In Chrome or Edge you can click the install ico
 
 ## Put it on your phone
 
-Phones only install web apps that are served over **https**, so host the `app` folder somewhere free:
+Quire is live at **https://simbaig.github.io/quire/**. It's published by GitHub Pages: every push to `main` runs `.github/workflows/pages.yml`, which publishes the `app` folder. Updates appear about a minute after you push.
 
-- **Netlify Drop**: go to https://app.netlify.com/drop and drag the `app` folder onto the page. You get an https link right away.
-- **GitHub Pages** or **Cloudflare Pages**: upload the `app` folder as a static site.
-
-Then open the link on your phone:
+Open that link on your phone:
 
 - **Android (Chrome)**: menu ⋮ → *Install app* (or *Add to Home screen*).
 - **iPhone (Safari)**: Share button → *Add to Home Screen*.
