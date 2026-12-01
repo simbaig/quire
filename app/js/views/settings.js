@@ -40,12 +40,11 @@ function syncCard() {
 }
 
 export const THEMES = [
-  { id: 'amoled', name: 'AMOLED black', c: ['#000000', '#f4f4f4', '#f0a45c'] },
-  { id: 'espresso', name: 'Espresso', c: ['#161311', '#efe8dd', '#d98c5f'] },
-  { id: 'forest', name: 'Forest', c: ['#0f1512', '#e6ede7', '#cfa86a'] },
-  { id: 'paper', name: 'Paper', c: ['#f5f1ea', '#1f1b16', '#b4532f'] },
-  { id: 'sage', name: 'Sage', c: ['#f0f2ea', '#1b231c', '#4b7652'] },
-  { id: 'rose', name: 'Rosé', c: ['#f8f0ed', '#2a1d1f', '#a6475b'] },
+  { id: 'nothing', name: 'Nothing', tag: 'AMOLED black, red, dot matrix', c: ['#000000', '#f2f2f2', '#e8232f'] },
+  { id: 'kindle', name: 'Kindle', tag: 'E-ink paper, greyscale covers', c: ['#efefea', '#121212', '#121212'] },
+  { id: 'spotify', name: 'Spotify', tag: 'Near-black and green', c: ['#121212', '#ffffff', '#1ed760'] },
+  { id: 'letterboxd', name: 'Letterboxd', tag: 'Slate, green stars', c: ['#14181c', '#ddeeff', '#00e054'] },
+  { id: 'te', name: 'Teenage Engineering', tag: 'Hardware grey and orange', c: ['#e9e9e6', '#111111', '#ff5a00'] },
 ];
 
 const listEditor = (key, label, hint) => `<div class="card rise">
@@ -74,7 +73,7 @@ export default {
         <div class="card-h"><h3>${icon('palette')} Theme</h3></div>
         <div class="themes">${THEMES.map((t) => `<button class="theme-card ${st.theme === t.id ? 'on' : ''}" data-act="setTheme" data-v="${t.id}">
           <span class="sw" style="background:${t.c[0]}"><i style="background:${t.c[1]}"></i><i style="background:${t.c[1]}"></i><b style="background:${t.c[2]}"></b></span>
-          <span>${t.name}</span></button>`).join('')}</div>
+          <span>${t.name}<small>${t.tag}</small></span></button>`).join('')}</div>
         <label class="field check mt"><input type="checkbox" data-setting="motion" data-type="bool" ${st.motion ? 'checked' : ''}> Animations</label>
         <label class="field check mt-s"><input type="checkbox" data-setting="particles" data-type="bool" ${st.particles ? 'checked' : ''}> Floating dust in the background</label>
       </section>

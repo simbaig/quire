@@ -51,6 +51,6 @@ Without sync, use **Settings → Back up (JSON)** on one device and **Restore ba
 | Finish-by plans | Pick a finish date for a book and get a daily page (or minute) target. Today's progress shows on the book page and the Home reading card |
 | Shelves & challenges | Your own shelves (Comfort reads, Book club…) as Library filters. Challenges like "5 classics" or "3 books over 500 pages" fill in automatically as you finish books, with a celebration when one completes |
 | Sync | Automatic sync between phone and computer through a private GitHub Gist, with QR linking |
-| Settings | 6 themes (AMOLED black default, Espresso, Forest, Paper, Sage, Rosé), goals, budget, currency, your own genres/formats/sources, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
+| Settings | 5 brand themes (Nothing default, Kindle, Spotify, Letterboxd, Teenage Engineering), goals, budget, currency, your own genres/formats/sources, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
 
 Book search uses Open Library (free, no key). Google Books results are added when Google allows them. For reliable Google results, add a free API key in **Settings → Book search**.

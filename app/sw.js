@@ -1,5 +1,5 @@
 // Quire service worker — offline app shell, cached fonts and book covers.
-const VERSION = 'quire-v5';
+const VERSION = 'quire-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/ambient.js', 'js/flows.js', 'js/sample.js', 'js/timer-state.js', 'js/sync.js', 'js/recs.js',

@@ -31,8 +31,9 @@ const ROUTES = [
 let current = null;
 
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="27" r="16" fill="none" style="stroke:var(--text)" stroke-width="5.5"/><path d="M39 35h11v22l-5.5-4.6L39 57z" style="fill:var(--accent)"/></svg>';
-export const THEME_IDS = ['paper', 'sage', 'rose', 'espresso', 'forest', 'amoled'];
-const OLD_THEMES = { midnight: 'amoled', academia: 'espresso', sea: 'forest', matcha: 'sage' };
+export const THEME_IDS = ['nothing', 'kindle', 'spotify', 'letterboxd', 'te'];
+// earlier themes move to the closest brand theme
+const OLD_THEMES = { amoled: 'nothing', midnight: 'nothing', espresso: 'nothing', academia: 'nothing', forest: 'letterboxd', sea: 'letterboxd', paper: 'kindle', sage: 'kindle', matcha: 'kindle', rose: 'kindle' };
 
 function parse() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -84,7 +85,7 @@ function moveInd() {
 app.applyTheme = () => {
   let t = S.settings.theme;
   if (OLD_THEMES[t]) { t = OLD_THEMES[t]; S.settings.theme = t; save(); }
-  if (!THEME_IDS.includes(t)) t = 'amoled';
+  if (!THEME_IDS.includes(t)) t = 'nothing';
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem('folio-theme', t); } catch (e) { /* ignore */ }
   document.documentElement.classList.toggle('reduce-motion', reduced());

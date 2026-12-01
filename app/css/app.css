@@ -15,103 +15,225 @@
 }
 @media (min-width: 700px) { :root { --gutter: 24px; } }
 
-/* ---------- themes ---------- */
-/* Paper — default */
-:root[data-theme="paper"] {
-  color-scheme: light;
-  --bg: #f5f1ea; --bg-2: #eee8dd; --card: #fffdf9; --card-2: #f6f1e9; --hover: #efe8dc; --input-bg: #fffdf9;
-  --border: #e6ddcf; --border-2: #d6cab6;
-  --text: #1f1b16; --text-2: #4b443b; --muted: #8a8073;
-  --accent: #b4532f; --accent-ink: #ffffff; --accent-soft: #f4e2d7; --star: #d99a2b;
-  --ok: #3f7a4f; --danger: #b8392d; --blue: #3f6a8e; --rose: #b05670;
-  --track: #ebe3d6; --overlay: rgba(31, 24, 16, .38);
-  --shadow: 0 1px 2px rgba(60, 40, 20, .05), 0 6px 20px -12px rgba(60, 40, 20, .18);
-  --shadow-lg: 0 2px 6px rgba(60, 40, 20, .06), 0 24px 48px -20px rgba(60, 40, 20, .28);
-  --nav-bg: rgba(245, 241, 234, .88);
-  --wood-1: #cdb592; --wood-2: #a98c66; --wood-edge: #dfcaa9;
-  --grain: .05; --particle: 180, 83, 47;
-}
-/* Sage */
-:root[data-theme="sage"] {
-  color-scheme: light;
-  --bg: #f0f2ea; --bg-2: #e8ebe0; --card: #fcfdf8; --card-2: #f3f5ee; --hover: #e9ede2; --input-bg: #fcfdf8;
-  --border: #dde3d4; --border-2: #c8d1bc;
-  --text: #1b231c; --text-2: #414d42; --muted: #7a8575;
-  --accent: #4b7652; --accent-ink: #ffffff; --accent-soft: #dfeadc; --star: #cf9a2e;
-  --ok: #3d7a4b; --danger: #b6443a; --blue: #3f6a8e; --rose: #a85a6b;
-  --track: #e3e8db; --overlay: rgba(20, 30, 20, .36);
-  --shadow: 0 1px 2px rgba(30, 50, 30, .05), 0 6px 20px -12px rgba(30, 50, 30, .18);
-  --shadow-lg: 0 2px 6px rgba(30, 50, 30, .06), 0 24px 48px -20px rgba(30, 50, 30, .26);
-  --nav-bg: rgba(240, 242, 234, .88);
-  --wood-1: #c6ad86; --wood-2: #9f845f; --wood-edge: #dac5a1;
-  --grain: .05; --particle: 75, 118, 82;
-}
-/* Rosé */
-:root[data-theme="rose"] {
-  color-scheme: light;
-  --bg: #f8f0ed; --bg-2: #f2e6e2; --card: #fffbfa; --card-2: #f9f0ed; --hover: #f3e6e2; --input-bg: #fffbfa;
-  --border: #ecdcd7; --border-2: #dcc5be;
-  --text: #2a1d1f; --text-2: #573f43; --muted: #957b7f;
-  --accent: #a6475b; --accent-ink: #ffffff; --accent-soft: #f5dfe3; --star: #d6962d;
-  --ok: #3f7a52; --danger: #b8392d; --blue: #4a6a8c; --rose: #a6475b;
-  --track: #f0e1dc; --overlay: rgba(40, 20, 25, .36);
-  --shadow: 0 1px 2px rgba(80, 30, 40, .05), 0 6px 20px -12px rgba(80, 30, 40, .18);
-  --shadow-lg: 0 2px 6px rgba(80, 30, 40, .06), 0 24px 48px -20px rgba(80, 30, 40, .26);
-  --nav-bg: rgba(248, 240, 237, .88);
-  --wood-1: #d9b9ab; --wood-2: #b8917f; --wood-edge: #ead1c6;
-  --grain: .05; --particle: 166, 71, 91;
-}
-/* Espresso — warm dark */
-:root[data-theme="espresso"] {
+/* ---------- themes ----------
+   Five brand themes. Each borrows a brand's colours, a free look-alike font and a few
+   signature details, never its logo. Nothing is the default. */
+
+/* ===== Nothing — after Nothing OS: true black, grey widget cards, white type, one red accent,
+   dot-matrix headings and figures, dotted progress, pill controls ===== */
+:root[data-theme="nothing"] {
   color-scheme: dark;
-  --bg: #161311; --bg-2: #1b1714; --card: #1f1b18; --card-2: #26211d; --hover: #2b2621; --input-bg: #1a1714;
-  --border: #2f2924; --border-2: #3e362f;
-  --text: #efe8dd; --text-2: #cbc1b4; --muted: #968b7e;
-  --accent: #d98c5f; --accent-ink: #1b110b; --accent-soft: rgba(217, 140, 95, .14); --star: #e8b04f;
-  --ok: #7fbf8c; --danger: #e5776a; --blue: #86acd0; --rose: #df93a5;
-  --track: #2d2722; --overlay: rgba(0, 0, 0, .55);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -14px rgba(0, 0, 0, .6);
-  --shadow-lg: 0 2px 8px rgba(0, 0, 0, .35), 0 28px 56px -20px rgba(0, 0, 0, .7);
-  --nav-bg: rgba(22, 19, 17, .88);
-  --wood-1: #4a3828; --wood-2: #2c2018; --wood-edge: #5d4733;
-  --grain: .035; --particle: 232, 176, 120;
-}
-/* Forest — green dark */
-:root[data-theme="forest"] {
-  color-scheme: dark;
-  --bg: #0f1512; --bg-2: #131a16; --card: #161e1a; --card-2: #1c2520; --hover: #212b25; --input-bg: #131a16;
-  --border: #243029; --border-2: #304036;
-  --text: #e6ede7; --text-2: #bccabf; --muted: #869589;
-  --accent: #cfa86a; --accent-ink: #19130a; --accent-soft: rgba(207, 168, 106, .14); --star: #e2b35a;
-  --ok: #82c494; --danger: #e47d6f; --blue: #8fb3d6; --rose: #dc98a6;
-  --track: #222c26; --overlay: rgba(0, 0, 0, .55);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -14px rgba(0, 0, 0, .6);
-  --shadow-lg: 0 2px 8px rgba(0, 0, 0, .35), 0 28px 56px -20px rgba(0, 0, 0, .7);
-  --nav-bg: rgba(15, 21, 18, .88);
-  --wood-1: #40382a; --wood-2: #26211a; --wood-edge: #524735;
-  --grain: .035; --particle: 207, 168, 106;
-}
-/* AMOLED — true black */
-:root[data-theme="amoled"] {
-  color-scheme: dark;
-  --bg: #000000; --bg-2: #000000; --card: #0b0b0b; --card-2: #121212; --hover: #171717; --input-bg: #0b0b0b;
-  --border: #1e1e1e; --border-2: #2c2c2c;
-  --text: #f4f4f4; --text-2: #c6c6c6; --muted: #7f7f7f;
-  --accent: #f0a45c; --accent-ink: #000000; --accent-soft: rgba(240, 164, 92, .13); --star: #f2b84f;
-  --ok: #7cc58f; --danger: #ef6f62; --blue: #8ab4dd; --rose: #e295a8;
-  --track: #1a1a1a; --overlay: rgba(0, 0, 0, .7);
-  --shadow: none; --shadow-lg: 0 0 0 1px #1e1e1e;
+  --font-dot: 'Doto', 'Geist', system-ui, sans-serif;
+  --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 30px;
+  --bg: #000000; --bg-2: #000000; --card: #121212; --card-2: #1b1b1b; --hover: #242424; --input-bg: #121212;
+  --border: #222222; --border-2: #363636;
+  --text: #f2f2f2; --text-2: #bdbdbd; --muted: #8c8c8c;
+  --accent: #e8232f; --accent-ink: #ffffff; --accent-soft: rgba(232, 35, 47, .15); --star: #f2f2f2;
+  --ok: #f2f2f2; --danger: #ff6b61; --blue: #6f6f6f; --rose: #bdbdbd;
+  --track: #262626; --overlay: rgba(0, 0, 0, .78);
+  --shadow: none; --shadow-lg: 0 0 0 1px #2a2a2a;
   --nav-bg: rgba(0, 0, 0, .92);
-  --wood-1: #2a2a2a; --wood-2: #141414; --wood-edge: #3a3a3a;
-  --grain: 0; --particle: 240, 164, 92;
+  --wood-1: #262626; --wood-2: #121212; --wood-edge: #3a3a3a;
+  --grain: 0; --particle: 242, 242, 242;
+  --s1: #f2f2f2; --s2: #e8232f; --s3: #8c8c8c; --s4: #5c5c5c; --s5: #c4c4c4; --s6: #3d3d3d; --s-other: #2a2a2a;
 }
-/* chart series — validated categorical steps */
-:root[data-theme="paper"], :root[data-theme="sage"], :root[data-theme="rose"] {
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s-other: #a9a79f;
+:root[data-theme="nothing"] body { background-image: radial-gradient(circle, #191919 1px, transparent 1.4px); background-size: 18px 18px; background-attachment: fixed; }
+:root[data-theme="nothing"] :is(h1, h2, .serif, .nav-brand, .splash-name, .empty h3, .sheet-head h3, .pc-inner h3,
+  .ring-inner b, .tile .big, .kpis b, .kpi b, .d-num, .t-clock, .big-num, .ps-val, .wl-price, .sum-grid b, .stat-line b, .recap-banner b) {
+  font-family: var(--font-dot); font-weight: 800; letter-spacing: -.02em;
 }
-:root[data-theme="espresso"], :root[data-theme="forest"], :root[data-theme="amoled"] {
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s-other: #6f6d66;
+:root[data-theme="nothing"] h1 { font-size: clamp(30px, 7vw, 40px); line-height: 1.05; }
+:root[data-theme="nothing"] h2 { font-size: clamp(21px, 4.6vw, 24px); }
+:root[data-theme="nothing"] :is(h1, h2) em { font-style: normal; }
+/* book titles keep the serif, like the covers */
+:root[data-theme="nothing"] .b-hero .b-title h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.01em; font-size: clamp(32px, 7.5vw, 48px); line-height: 1.02; }
+/* a red dot before page labels, like a recording light */
+:root[data-theme="nothing"] :is(.page-head, .home-head) .eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+/* pill controls; white primary buttons, red kept for progress and small marks */
+:root[data-theme="nothing"] :is(.btn, .seg, .seg button, .st-btn, .toast) { border-radius: 999px; }
+:root[data-theme="nothing"] .icon-btn { border-radius: 50%; }
+:root[data-theme="nothing"] :is(.btn-primary, .nav a.nav-add) { background: var(--text); color: #000; }
+:root[data-theme="nothing"] :is(.btn-primary, .nav a.nav-add):hover { background: #ffffff; color: #000; filter: none; }
+:root[data-theme="nothing"] .nav a.nav-add svg { color: #000; }
+:root[data-theme="nothing"] .icon-btn.fav.on { color: var(--accent); }
+:root[data-theme="nothing"] .week-dots i { border-radius: 50%; }
+/* dotted progress bars and dotted ring tracks */
+:root[data-theme="nothing"] :is(.pbar, .hb-t) { height: 6px; border-radius: 0; -webkit-mask: radial-gradient(circle, #000 2.2px, transparent 2.7px) 0 50% / 7px 7px repeat-x; mask: radial-gradient(circle, #000 2.2px, transparent 2.7px) 0 50% / 7px 7px repeat-x; }
+:root[data-theme="nothing"] .pbar.thin { height: 5px; -webkit-mask: radial-gradient(circle, #000 1.7px, transparent 2.2px) 0 50% / 6px 6px repeat-x; mask: radial-gradient(circle, #000 1.7px, transparent 2.2px) 0 50% / 6px 6px repeat-x; }
+:root[data-theme="nothing"] :is(.pbar > i, .hb-t i) { border-radius: 0; }
+:root[data-theme="nothing"] .ring-track { stroke: #303030; stroke-dasharray: 0 11; stroke-linecap: round; }
+/* the current tab gets a red dot */
+:root[data-theme="nothing"] .nav-ind { top: 3px; height: 6px; border-radius: 0; background: radial-gradient(circle, var(--accent) 2.6px, transparent 3.1px); }
+/* flat ground on the book page, a plain shelf */
+:root[data-theme="nothing"] .b-hero-bg { display: none; }
+:root[data-theme="nothing"] .board { height: 3px; background: var(--border-2); box-shadow: none; }
+:root[data-theme="nothing"] .decor { display: none; }
+
+/* ===== Kindle — e-ink: paper grey, black ink, no colour, greyscale covers,
+   Literata (close to Kindle's Bookerly), square corners, no shadows ===== */
+:root[data-theme="kindle"] {
+  color-scheme: light;
+  --font-display: 'Literata', Georgia, serif;
+  --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px;
+  --bg: #efefea; --bg-2: #e7e7e2; --card: #f8f8f4; --card-2: #ebebe6; --hover: #e3e3de; --input-bg: #fbfbf8;
+  --border: #d3d3cd; --border-2: #b9b9b2;
+  --text: #121212; --text-2: #3a3a38; --muted: #62625e;
+  --accent: #121212; --accent-ink: #f8f8f4; --accent-soft: rgba(18, 18, 18, .08); --star: #121212;
+  --ok: #5a5a56; --danger: #8c2f28; --blue: #9a9a95; --rose: #3a3a38;
+  --track: #dcdcd6; --overlay: rgba(20, 20, 18, .35);
+  --shadow: none; --shadow-lg: 0 0 0 1px #b9b9b2, 0 10px 30px -12px rgba(0, 0, 0, .25);
+  --nav-bg: rgba(239, 239, 234, .95);
+  --wood-1: #c9c9c3; --wood-2: #a9a9a3; --wood-edge: #d9d9d3;
+  --grain: 0; --particle: 18, 18, 18;
+  --s1: #121212; --s2: #5a5a56; --s3: #8f8f8a; --s4: #b5b5af; --s5: #3a3a38; --s6: #d0d0ca; --s-other: #e0e0da;
 }
+:root[data-theme="kindle"] :is(h1, h2, .serif) { font-weight: 600; letter-spacing: -.015em; }
+:root[data-theme="kindle"] h1 { font-size: clamp(30px, 7vw, 40px); line-height: 1.08; }
+:root[data-theme="kindle"] .eyebrow { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+/* e-ink shows no colour: covers, spines and the 3D book in greyscale */
+:root[data-theme="kindle"] :is(.cover, .spine, .floating-books span, .stack i, .b3 .sp, .b3 .bk, .gen-cover) { filter: grayscale(1) contrast(1.04); }
+:root[data-theme="kindle"] .b-hero-bg { display: none; }
+:root[data-theme="kindle"] .btn-primary:hover { background: #000; filter: none; }
+:root[data-theme="kindle"] :is(.pbar, .hb-t) { height: 4px; border-radius: 0; }
+:root[data-theme="kindle"] :is(.pbar > i, .hb-t i) { border-radius: 0; }
+:root[data-theme="kindle"] .ring-bar { stroke-linecap: butt; }
+:root[data-theme="kindle"] .card, :root[data-theme="kindle"] .tile, :root[data-theme="kindle"] .rd-card { border-color: var(--border-2); }
+
+/* ===== Spotify — #121212 canvas on black rails, Spotify green, bold rounded sans (Figtree, close to
+   Circular), borderless cards, pill buttons that grow on hover, a cover-colour gradient behind each book ===== */
+:root[data-theme="spotify"] {
+  color-scheme: dark;
+  --font-display: 'Figtree', 'Geist', system-ui, sans-serif;
+  --font-body: 'Figtree', 'Geist', system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 8px; --r-xl: 12px;
+  --bg: #121212; --bg-2: #000000; --card: #181818; --card-2: #1f1f1f; --hover: #282828; --input-bg: #242424;
+  --border: #282828; --border-2: #3e3e3e;
+  --text: #ffffff; --text-2: #b3b3b3; --muted: #a7a7a7;
+  --accent: #1ed760; --accent-ink: #000000; --accent-soft: rgba(30, 215, 96, .14); --star: #ffffff;
+  --ok: #1ed760; --danger: #f15e6c; --blue: #509bf5; --rose: #f573a0;
+  --track: #4d4d4d; --overlay: rgba(0, 0, 0, .7);
+  --shadow: none; --shadow-lg: 0 8px 24px rgba(0, 0, 0, .5);
+  --nav-bg: rgba(0, 0, 0, .95);
+  --wood-1: #2a2a2a; --wood-2: #181818; --wood-edge: #3e3e3e;
+  --grain: 0; --particle: 30, 215, 96;
+  --s1: #1ed760; --s2: #509bf5; --s3: #f573a0; --s4: #ffc864; --s5: #af2896; --s6: #ff6437; --s-other: #535353;
+}
+:root[data-theme="spotify"] :is(h1, .serif) { font-weight: 800; letter-spacing: -.04em; }
+:root[data-theme="spotify"] h2 { font-weight: 700; letter-spacing: -.02em; }
+:root[data-theme="spotify"] h1 em { font-style: normal; }
+:root[data-theme="spotify"] :is(.rd-title, .nx-title, .res-info b, .t-book b, .ps-title, .gc-t, .sp-t) { font-weight: 700; letter-spacing: -.01em; }
+:root[data-theme="spotify"] :is(.quote-card blockquote, .hand) { font-weight: 600; }
+:root[data-theme="spotify"] :is(.card, .tile, .rd-card, .tool, .tracker, .wl, .loan-chip, .quote-card, .hero-empty) { border-color: transparent; }
+:root[data-theme="spotify"] :is(a.tile, .rd-card, .tool):hover { background: var(--hover); }
+:root[data-theme="spotify"] :is(.btn, .seg, .seg button, .chip, .st-btn, .toast) { border-radius: 999px; }
+:root[data-theme="spotify"] .btn { font-weight: 700; background: transparent; border-color: #727272; }
+:root[data-theme="spotify"] .btn:hover { background: transparent; border-color: #ffffff; transform: scale(1.04); }
+:root[data-theme="spotify"] .btn-primary { background: var(--accent); color: #000; border-color: transparent; }
+:root[data-theme="spotify"] .btn-primary:hover { background: #3be477; border-color: transparent; filter: none; }
+:root[data-theme="spotify"] :is(.btn-ghost, .btn-ghost:hover) { border-color: transparent; }
+:root[data-theme="spotify"] :is(.btn-ink, .btn-ink:hover) { background: #ffffff; color: #000; border-color: transparent; }
+:root[data-theme="spotify"] :is(.btn-danger-solid, .btn-danger-solid:hover) { background: var(--danger); color: #000; border-color: transparent; }
+:root[data-theme="spotify"] .icon-btn { border-radius: 50%; border-color: transparent; background: #1f1f1f; }
+:root[data-theme="spotify"] .chip { background: #2a2a2a; border-color: transparent; color: #ffffff; }
+:root[data-theme="spotify"] .chip.on { background: var(--accent); color: #000; }
+/* the playback bar: white on grey, green while you point at it */
+:root[data-theme="spotify"] :is(.pbar, .hb-t) { height: 4px; }
+:root[data-theme="spotify"] .pbar > i { background: #ffffff; }
+:root[data-theme="spotify"] :is(.rd-card, .g-item):hover .pbar > i { background: var(--accent); }
+/* each book page washes down from its cover colour, like an album page */
+:root[data-theme="spotify"] .b-hero-bg { inset: 0; background-image: none !important; background: var(--c); filter: none; opacity: 1; transform: none; }
+:root[data-theme="spotify"] .b-hero::after { background: linear-gradient(180deg, rgba(0, 0, 0, .12), rgba(18, 18, 18, .55) 55%, var(--bg)); }
+:root[data-theme="spotify"] .b-hero { border-color: transparent; }
+
+/* ===== Letterboxd — slate canvas, green stars, orange likes, blue links, the orange/green/blue
+   status dots, small tracked section heads on a hairline, poster frames, a backdrop on each book ===== */
+:root[data-theme="letterboxd"] {
+  color-scheme: dark;
+  --font-display: 'Literata', Georgia, serif;
+  --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 8px;
+  --bg: #14181c; --bg-2: #14181c; --card: #1c2228; --card-2: #232a31; --hover: #2c3440; --input-bg: #2c3440;
+  --border: #2c3440; --border-2: #445566;
+  --text: #ddeeff; --text-2: #99aabb; --muted: #8899aa;
+  --accent: #00e054; --accent-ink: #14181c; --accent-soft: rgba(0, 224, 84, .12); --star: #00e054;
+  --ok: #ddeeff; --danger: #ff6058; --blue: #40bcf4; --rose: #ff8000;
+  --track: #2c3440; --overlay: rgba(10, 13, 16, .7);
+  --shadow: none; --shadow-lg: 0 0 0 1px #2c3440, 0 12px 32px -12px rgba(0, 0, 0, .6);
+  --nav-bg: rgba(20, 24, 28, .95);
+  --wood-1: #2c3440; --wood-2: #1c2228; --wood-edge: #445566;
+  --grain: 0; --particle: 153, 170, 187;
+  --s1: #00e054; --s2: #ff8000; --s3: #40bcf4; --s4: #ddeeff; --s5: #8899aa; --s6: #ff6058; --s-other: #445566;
+}
+:root[data-theme="letterboxd"] :is(h1, .serif) { font-weight: 700; letter-spacing: -.02em; }
+:root[data-theme="letterboxd"] h1 { font-size: clamp(28px, 6.5vw, 38px); line-height: 1.1; color: #ffffff; }
+:root[data-theme="letterboxd"] h1 em { font-style: normal; }
+/* section heads: small tracked capitals on a hairline */
+:root[data-theme="letterboxd"] :is(.sec-head h2, h2.sec-title) { font: 500 13px/1.3 var(--font-body); letter-spacing: .075em; text-transform: uppercase; color: var(--text-2); }
+:root[data-theme="letterboxd"] .sec-head { align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--border-2); }
+:root[data-theme="letterboxd"] .sec-head a { font-size: 11.5px; font-weight: 600; letter-spacing: .075em; text-transform: uppercase; }
+:root[data-theme="letterboxd"] :is(.sec-head a, .link-sm):hover { color: var(--blue); }
+/* grey and green buttons in small capitals */
+:root[data-theme="letterboxd"] .btn { background: #445566; border-color: transparent; color: #ddeeff; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-theme="letterboxd"] .btn:hover { background: #556677; }
+:root[data-theme="letterboxd"] .btn-primary { background: #00ac1c; color: #ffffff; }
+:root[data-theme="letterboxd"] .btn-primary:hover { background: #00c030; filter: none; }
+:root[data-theme="letterboxd"] .btn-ghost { background: transparent; }
+:root[data-theme="letterboxd"] :is(.btn-ink, .btn-ink:hover) { background: #ddeeff; color: #14181c; }
+:root[data-theme="letterboxd"] .btn-danger-solid { background: var(--danger); color: #14181c; }
+/* posters: small radius, a light hairline frame, no spine sheen */
+:root[data-theme="letterboxd"] .cover { border-radius: 4px; }
+:root[data-theme="letterboxd"] .cover::after { background: none; box-shadow: inset 0 0 0 1px rgba(221, 238, 255, .25); }
+/* the book page sits under its backdrop */
+:root[data-theme="letterboxd"] .b-hero-bg { filter: blur(18px) saturate(1.05); opacity: .55; }
+@media (min-width: 960px) {
+  :root[data-theme="letterboxd"] .nav a:not(.nav-add):not(.nav-brand) { font-size: 12.5px; font-weight: 600; letter-spacing: .075em; text-transform: uppercase; }
+}
+
+/* ===== Teenage Engineering — light hardware grey, black, signal orange; mono headings and labels
+   (Space Mono), square corners, segmented level-meter bars, tick-mark dials, an orange add key ===== */
+:root[data-theme="te"] {
+  color-scheme: light;
+  --font-mono: 'Space Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --font-display: var(--font-mono);
+  --r-sm: 2px; --r-md: 3px; --r-lg: 4px; --r-xl: 6px;
+  --bg: #e9e9e6; --bg-2: #dededa; --card: #f6f6f4; --card-2: #ececea; --hover: #e2e2df; --input-bg: #ffffff;
+  --border: #cbcbc6; --border-2: #a9a9a4;
+  --text: #111111; --text-2: #3a3a3a; --muted: #62625e;
+  --accent: #ff5a00; --accent-ink: #111111; --accent-soft: rgba(255, 90, 0, .12); --star: #ff5a00;
+  --ok: #111111; --danger: #d8261c; --blue: #1f5fd6; --rose: #e6a800;
+  --track: #d6d6d1; --overlay: rgba(17, 17, 17, .4);
+  --shadow: none; --shadow-lg: 0 0 0 1px #111111;
+  --nav-bg: rgba(233, 233, 230, .95);
+  --wood-1: #c2c2bd; --wood-2: #a3a39e; --wood-edge: #d6d6d1;
+  --grain: 0; --particle: 255, 90, 0;
+  --s1: #ff5a00; --s2: #1f5fd6; --s3: #111111; --s4: #e6a800; --s5: #8a8a85; --s6: #2e9e5b; --s-other: #c9c9c4;
+}
+:root[data-theme="te"] :is(h1, h2, .serif) { font-weight: 700; letter-spacing: -.04em; }
+:root[data-theme="te"] h1 { font-size: clamp(26px, 6vw, 34px); line-height: 1.1; }
+:root[data-theme="te"] h2 { font-size: clamp(18px, 4vw, 21px); }
+:root[data-theme="te"] h1 em { font-style: normal; color: var(--text); background: var(--accent); padding: 0 4px; }
+:root[data-theme="te"] :is(.page-head h1, .home-head h1, .sec-head h2, h2.sec-title) { text-transform: lowercase; }
+:root[data-theme="te"] :is(.eyebrow, .label, .btn, .chip, .seg button, .st-btn, .rd-meta, .tile .big small, .ring-inner small, .tr-row, .toast) { font-family: var(--font-mono); }
+:root[data-theme="te"] .eyebrow { font-size: 11px; font-weight: 400; letter-spacing: .08em; }
+:root[data-theme="te"] .btn { font-size: 13px; letter-spacing: -.01em; text-transform: lowercase; border-color: #111111; background: var(--card); }
+:root[data-theme="te"] .btn:hover { background: #ffffff; }
+:root[data-theme="te"] .btn-primary { background: var(--accent); color: #111111; border-color: #111111; }
+:root[data-theme="te"] .btn-primary:hover { background: #ff7a2e; filter: none; }
+:root[data-theme="te"] .btn-ghost { border-color: transparent; background: transparent; }
+:root[data-theme="te"] :is(.btn-ink, .btn-ink:hover) { background: #111111; color: #ffffff; }
+:root[data-theme="te"] .btn-danger-solid { background: var(--danger); color: #ffffff; }
+:root[data-theme="te"] .accent-t { color: var(--text) !important; }
+:root[data-theme="te"] :is(.chip, .week-dots i, .toast) { border-radius: 2px; }
+:root[data-theme="te"] .cover { border-radius: 1px; }
+/* segmented level meters and tick-mark dials */
+:root[data-theme="te"] :is(.pbar, .hb-t) { height: 10px; border-radius: 0; -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
+:root[data-theme="te"] .pbar.thin { height: 6px; }
+:root[data-theme="te"] :is(.pbar > i, .hb-t i) { border-radius: 0; }
+:root[data-theme="te"] .ring-track { stroke-dasharray: 2 3; }
+:root[data-theme="te"] .ring-bar { stroke-linecap: butt; }
+/* the add button is an orange key */
+:root[data-theme="te"] .nav a.nav-add { border-radius: 4px; background: var(--accent); color: #111111; box-shadow: inset 0 0 0 1px #111111; }
+:root[data-theme="te"] .nav a.nav-add svg { color: #111111; }
+:root[data-theme="te"] .b-hero-bg { display: none; }
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -935,6 +1057,7 @@ a.tile:hover { border-color: var(--border-2); }
 .theme-card:hover { border-color: var(--border-2); }
 .theme-card.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); color: var(--text); }
 .theme-card > span:last-child { padding: 0 4px; }
+.theme-card small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: var(--muted); line-height: 1.3; }
 .sw { position: relative; display: block; height: 58px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0, 0, 0, .08); }
 .sw i { position: absolute; left: 10px; right: 30%; height: 9px; border-radius: 3px; }
 .sw i:first-child { top: 12px; }

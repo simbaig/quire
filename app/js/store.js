@@ -56,7 +56,7 @@ function defaults() {
   return {
     v: 1, books: [], sessions: [], bingo: {}, shelves: [], challenges: [], deleted: {}, settingsAt: 0, created: Date.now(),
     settings: {
-      name: '', theme: 'amoled', particles: false, goalBooks: 24, goalPages: 0, dailyMinutes: 30,
+      name: '', theme: 'nothing', particles: false, goalBooks: 24, goalPages: 0, dailyMinutes: 30,
       currency: '$', monthlyBudget: 40, weekStart: 1, motion: true, gbKey: '',
       genres: [...DEFAULT_GENRES], formats: [...DEFAULT_FORMATS], sources: [...DEFAULT_SOURCES],
     },
