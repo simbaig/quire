@@ -1,5 +1,6 @@
 // Quire — ebooks: open any supported file with foliate-js, read its details, add it to the library.
-import { addBook, findDuplicate, touch } from './store.js';
+import { addBook, findDuplicate, touch, normKey } from './store.js';
+import { searchBooks } from './api.js';
 import { putFile, formatOf, isEbookName, keepFiles } from './files.js';
 
 const FOLIATE = new URL('../vendor/foliate-js/view.js', import.meta.url).href;
@@ -112,6 +113,16 @@ export async function readDetails(file) {
 /* ---------------- import ---------------- */
 export const hooks = { afterAdd: null };
 
+/** Ebooks have no printed page count: look the book up so progress reads in real pages. */
+async function lookupPages(b) {
+  try {
+    const res = await searchBooks(`${b.title} ${(b.author || '').split(',')[0]}`);
+    const key = normKey(b.title, b.author);
+    const hit = res.find((r) => r.pages > 0 && normKey(r.title, r.author) === key) || (b.author ? null : res.find((r) => r.pages > 0));
+    if (hit && (!b.pages || b.pagesEstimated)) { b.pages = hit.pages; b.pagesEstimated = false; touch(b); }
+  } catch (e) { /* offline: the reader estimates instead */ }
+}
+
 /**
  * Add ebook files to the library. Each file becomes a book, or is attached to the book given
  * (or to a matching title already in the library). Returns { added, attached, failed }.
@@ -136,6 +147,7 @@ export async function importEbooks(files, { attachTo = null, onStep } = {}) {
     } else {
       b = addBook({ title: d.title, author: d.author, cover: d.cover, description: d.description, year: d.year, pages: d.pages, format: 'eBook', status: 'tbr', owned: true });
       res.added.push(b);
+      if (!d.fixed && !d.pages) lookupPages(b);
     }
     b.ebook = { name: file.name, size: file.size, fmt, fixed: d.fixed, added: Date.now(), cloud: false, cfi: '', fraction: 0 };
     try { await putFile(b.id, file); }

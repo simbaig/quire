@@ -1,7 +1,7 @@
 // Quire — the ebook reader: pages or scrolling, contents, type and page colour, position kept per book.
 import { S, getBook, touch, touchSettings, addSession, isAudio, today } from '../store.js';
 import { app, defineActions } from '../core.js';
-import { icon, esc, openSheet, cssVar, emptyState, clamp, reduced } from '../ui.js';
+import { icon, esc, openSheet, cssVar, emptyState, clamp, reduced, toast } from '../ui.js';
 import { getFile, putFile, asFile, ACCEPT, fmtSize } from '../files.js';
 import { loadFoliate, makeAnyBook, importEbooks } from '../ebook.js';
 import { celebrateFinish } from '../flows.js';
@@ -68,7 +68,12 @@ function applyLayout() {
   r.setStyles?.(bookCSS());
 }
 
-/* ---------------- position, progress and the reading session ---------------- */
+/* ---------------- position, progress and the reading session ----------------
+   The ebook's own "locations" never become your page numbers. Its position (0–100%) is mapped onto the
+   book's page count (your paperback's, if you track one), so paper and ebook stay in step, and only
+   real page turns change your page: opening the book does not. */
+const BYTES_PER_PRINTED_PAGE = 2000; // foliate counts a location per 1500 bytes of the file's text and markup
+const pageAt = (frac) => { const p = +R.b.pages || 0; return p ? Math.min(p, Math.max(1, Math.round(frac * p))) : 0; };
 let saveT = 0;
 function onRelocate(e) {
   if (!R) return;
@@ -77,8 +82,14 @@ function onRelocate(e) {
   R.active += Math.min(now - R.tick, 5 * 60 * 1000);
   R.tick = now;
   const frac = clamp(d.fraction || 0, 0, 1);
-  const total = R.fixed ? R.book.sections.length : (d.location && d.location.total) || 0;
-  const cur = R.fixed ? (d.index || 0) + 1 : (d.location && d.location.current + 1) || 0;
+  // a book with no page count yet: PDFs and comics have real pages; for text, estimate printed pages
+  if (!(+b.pages)) {
+    const est = R.fixed ? R.book.sections.length : Math.round((((d.location && d.location.total) || 0) * 1500) / BYTES_PER_PRINTED_PAGE);
+    if (est > 0) { b.pages = est; b.pagesEstimated = !R.fixed; }
+  }
+  const cur = pageAt(frac);
+  const still = R.settling || (R.openFrac != null && Math.abs(frac - R.openFrac) < 0.0004);
+  const shown = still && +b.progress ? Math.min(+b.progress, +b.pages || Infinity) : cur; // until you turn a page, show your page
   // header and footer
   const chap = document.querySelector('[data-rd-chapter]');
   if (chap) chap.textContent = (d.tocItem && d.tocItem.label) || b.author || '';
@@ -86,13 +97,16 @@ function onRelocate(e) {
   if (slider && !R.sliding) slider.value = frac;
   const pctEl = document.querySelector('[data-rd-pct]'), locEl = document.querySelector('[data-rd-loc]');
   if (pctEl) pctEl.textContent = `${Math.round(frac * 100)}%`;
-  if (locEl) locEl.textContent = total ? `${R.fixed ? 'Page' : 'Loc'} ${cur} of ${total}` : '';
+  if (locEl) locEl.textContent = shown ? `Page ${shown} of ${b.pages}${b.pagesEstimated ? ' (est.)' : ''}` : '';
   const fin = document.querySelector('[data-rd-finish]');
   if (fin) fin.hidden = !(frac > 0.985 && b.status !== 'finished');
-  // remember where we are (written in a moment, not on every page turn)
+  // where the file is open (written in a moment, not on every page turn)
   b.ebook = { ...(b.ebook || {}), cfi: d.cfi || b.ebook?.cfi || '', fraction: frac };
-  if (total) { b.pages = total; b.progress = Math.min(total, cur); }
-  R.lastCur = cur;
+  // the spot the book opened at is not a page turn, so it never changes your page
+  if (R.settling) { R.openFrac = frac; return; }
+  if (R.openFrac != null && Math.abs(frac - R.openFrac) < 0.0004) return;
+  R.openFrac = null;
+  if (cur) { b.progress = cur; b.ebook.at = cur; R.lastCur = cur; }
   clearTimeout(saveT);
   saveT = setTimeout(() => saveSpot(), 1500);
 }
@@ -155,10 +169,25 @@ async function openBook(root, b) {
   });
   view.addEventListener('external-link', (e) => { e.preventDefault(); window.open(e.detail.a.href, '_blank', 'noopener'); });
   applyLayout();
-  R.startCur = +b.progress || 0;
+  R.startCur = R.lastCur = +b.progress || 0;
+  R.settling = true; R.openFrac = null;
   const cfi = b.ebook && b.ebook.cfi;
   try { await view.init({ lastLocation: cfi || undefined, showTextStart: !cfi }); }
   catch (e) { await view.init({ showTextStart: true }).catch(() => view.next()); }
+  // your page moved on outside the reader (a paperback update, or the file was just attached): open there
+  const pages = +b.pages || 0, prog = +b.progress || 0;
+  let jumped = false;
+  if (pages && prog && b.ebook && prog !== b.ebook.at) {
+    const target = clamp(prog / pages, 0, 1);
+    const here = (view.lastLocation && view.lastLocation.fraction) || 0;
+    if (Math.abs(target - here) > 0.002) { await view.goToFraction(target).catch(() => {}); jumped = true; }
+    b.ebook.at = prog;
+  }
+  await new Promise((r) => setTimeout(r, 150));
+  if (!R || R.view !== view) return;
+  R.settling = false;
+  R.openFrac = (view.lastLocation && view.lastLocation.fraction) ?? R.openFrac;
+  if (jumped) toast(`Opened at page ${prog}, where you are in the book`, 'bookmark', 3200);
   status('');
   R.tick = Date.now();
   document.querySelector('.reader')?.classList.add('ready');
@@ -204,7 +233,7 @@ export default {
   mount(root, { params: [id] }) {
     const b = getBook(id);
     if (!b) return;
-    R = { b, view: null, book: null, fixed: false, active: 0, tick: Date.now(), startCur: +b.progress || 0, lastCur: +b.progress || 0, sliding: false };
+    R = { b, view: null, book: null, fixed: false, active: 0, tick: Date.now(), startCur: +b.progress || 0, lastCur: +b.progress || 0, sliding: false, settling: true, openFrac: null };
     document.addEventListener('keydown', onKey);
     const slider = root.querySelector('[data-rd-slider]');
     slider.addEventListener('pointerdown', () => { R.sliding = true; });
