@@ -21,36 +21,49 @@ Open that link on your phone:
 
 It opens full-screen with its own icon and works offline.
 
-## Sync between your phone and computer
+## Accounts and sync
 
-Quire can keep every device in step through a private (secret) GitHub Gist. It's free and there's no server to run.
+Sign up in **Settings → Account** with an email and password. Your library, reading progress and uploaded
+ebooks then follow you to every device you sign in on: changes upload a second after you make them, and
+each device pulls the others' changes when it opens and every 30 seconds while open. Both devices can be
+edited: the newest change to each book wins, and deletions carry over. Without an account, Quire keeps
+everything on one device and works fully offline.
 
-1. Sign in to GitHub (or create a free account).
-2. Open **Settings → Sync between devices** and follow the **Create a sync code** link. It opens GitHub with the "gist" permission already ticked. Generate the token and copy it.
-3. Paste the code and press **Connect**.
-4. On your other device, open the same section and paste the code, or use **Link another device** to show a QR code and scan it.
+Accounts run on a free [Supabase](https://supabase.com) project. Setting one up is in
+[supabase/README.md](supabase/README.md); the project's public URL and publishable key live in
+`app/js/config.js`.
 
-After that, changes sync automatically a few seconds after you make them and whenever you open the app. Both devices can be edited: the newest change to each book wins, and deletions carry over.
+## Reading ebooks
 
-The sync code stays on your devices. Anyone holding it can read and change your Quire data, so keep it private. You can revoke it any time at github.com/settings/tokens.
+Upload ebooks from **Add book**, the **Upload** button in the Library, a book's **Attach an ebook file**,
+or by dropping files anywhere on the page. Quire reads **EPUB, PDF, MOBI, AZW3/KF8, FB2, CBZ and TXT**
+(DRM-protected files can't be opened). Title, author and cover come from inside the file, or the file is
+attached to a matching book already in your library.
 
-Without sync, use **Settings → Back up (JSON)** on one device and **Restore backup** on the other.
+The reader has pages or scrolling, a table of contents, a position slider, text size, font, line spacing
+and page colours (theme, paper, sepia, grey, night). It remembers where you stopped, moves the book to
+Reading, keeps the page count and progress up to date, and logs each reading session for your stats and
+streaks. Files are stored on the device; when you're signed in they're also saved to your account (up to
+50 MB each on the free plan) and download the first time you open the book elsewhere.
+
+The reader is built on [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT), vendored in
+`app/vendor/foliate-js`.
 
 ## What's inside
 
 | Area | Features |
 |---|---|
-| Home | Currently-reading carousel with progress and time left, reading streak, today's minutes ring, yearly goal pace, up next, library due dates, quote of the day, recently finished |
+| Home | Currently-reading carousel with one-tap page updates, progress and time left, reading streak, today's minutes ring, yearly goal pace, up next, library due dates, quote of the day, recently finished |
 | Library | 3D bookshelf (spines coloured from each cover), cover gallery, spreadsheet-style tracker; shelves for Reading / Up next / Finished / Wishlist / Paused / DNF; search; filters by genre, rating, year, format, source, mood; rainbow sort |
-| Book page | Floating 3D book, one-tap shelf changes, progress ring, half-star ratings, spice level, pace, moods, review journal, quotes & thoughts, characters, reading sessions, series, source, price, dates, library due date, rereads, content warnings, custom cover |
-| Reading session | Focus timer with session goals, animated candle, synthesised ambient sounds (rain, fireplace, café, waves, night), keeps the screen awake, logs pages, a reaction and a note |
+| Book page | Floating 3D book, one-tap shelf changes, add your own genres, formats and sources right where you pick them, progress ring, half-star ratings, spice level, pace, moods, review journal, quotes & thoughts, characters, reading history, series, source, price, dates, library due date, rereads, content warnings, custom cover |
 | Planner | Reading calendar (finish-day covers and reading heat), monthly wrap-up with book of the month, monthly TBR, reading bingo, TBR jar with prompt cards, wishlist with prices, priority and monthly book budget, library loans, series tracker, quote journal, reading log |
 | Stats | Goal ring, pages, hours, average rating, streaks, pages per hour, money spent, books/pages per month, genres, formats, moods, ratings, pace, reading heatmap, highlights |
 | What should I read? | **Match my mood**: pick how you want to feel, plus length and format, and get ranked picks from your own TBR with the reasons ("you loved Pride and Prejudice", "short", "library copy due soon"). **Discover new**: more from authors you rated highly, popular books in your favourite genres, and what's trending, skipping books you already own. Add to Up next or Wishlist in one tap |
 | Recap stories | Animated year and month recaps (books, pages, hours, top genre, moods, favourite read, busiest month, streaks, cover collage), saved or shared as a 1080×1920 image. From Stats, the Planner's monthly wrap-up, or Home in December and January |
 | Finish-by plans | Pick a finish date for a book and get a daily page (or minute) target. Today's progress shows on the book page and the Home reading card |
 | Shelves & challenges | Your own shelves (Comfort reads, Book club…) as Library filters. Challenges like "5 classics" or "3 books over 500 pages" fill in automatically as you finish books, with a celebration when one completes |
-| Sync | Automatic sync between phone and computer through a private GitHub Gist, with QR linking |
-| Settings | 5 brand themes (Nothing default, Kindle, Spotify, Letterboxd, Teenage Engineering), goals, budget, currency, your own genres/formats/sources, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
+| Ebooks | Upload and read EPUB, PDF, MOBI, AZW3, FB2, CBZ and TXT in the built-in reader, with progress, position and sessions saved automatically |
+| Accounts | Email and password sign-up; library and ebooks sync across devices through Supabase |
+| Settings | 5 brand themes (Nothing default, Spotify, Teenage Engineering, Gumroad, Windows 95), goals, budget, currency, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
 
 Book search uses Open Library (free, no key). Google Books results are added when Google allows them. For reliable Google results, add a free API key in **Settings → Book search**.

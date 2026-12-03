@@ -16,12 +16,12 @@
   <meta name="apple-mobile-web-app-title" content="Quire">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Doto:wght@600..900&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Figtree:wght@400..800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Doto:wght@600..900&family=Figtree:wght@400..800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
   <link rel="stylesheet" href="css/app.css">
   <script>
     try {
       var t = localStorage.getItem('folio-theme');
-      var ok = ['nothing', 'kindle', 'spotify', 'letterboxd', 'te'];
+      var ok = ['nothing', 'spotify', 'te', 'gumroad', 'win95'];
       if (ok.indexOf(t) >= 0) document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
@@ -38,7 +38,6 @@
     <nav class="nav" id="nav" aria-label="Main"></nav>
     <main id="view" class="view"></main>
   </div>
-  <div id="timer-pill" aria-live="polite"></div>
   <div id="sheet-root"></div>
   <div id="toast-root" aria-live="polite"></div>
   <div id="tooltip" role="tooltip"></div>

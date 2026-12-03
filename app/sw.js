@@ -1,9 +1,12 @@
-// Quire service worker — offline app shell, cached fonts and book covers.
-const VERSION = 'quire-v6';
+// Quire service worker — offline app shell (with the ebook reader; the PDF engine is cached on first use), cached fonts and book covers.
+const VERSION = 'quire-v11';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/ambient.js', 'js/flows.js', 'js/sample.js', 'js/timer-state.js', 'js/sync.js', 'js/recs.js',
-  'js/views/home.js', 'js/views/library.js', 'js/views/book.js', 'js/views/add.js', 'js/views/planner.js', 'js/views/stats.js', 'js/views/settings.js', 'js/views/timer.js', 'js/views/next.js', 'js/views/wrapped.js',
+  'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/flows.js', 'js/sample.js', 'js/sync.js', 'js/recs.js', 'js/config.js', 'js/files.js', 'js/ebook.js',
+  'js/views/home.js', 'js/views/library.js', 'js/views/book.js', 'js/views/add.js', 'js/views/planner.js', 'js/views/stats.js', 'js/views/settings.js', 'js/views/next.js', 'js/views/wrapped.js', 'js/views/reader.js', 'js/views/account.js',
+  'vendor/supabase/supabase.js',
+  'vendor/foliate-js/view.js', 'vendor/foliate-js/epubcfi.js', 'vendor/foliate-js/progress.js', 'vendor/foliate-js/overlayer.js', 'vendor/foliate-js/text-walker.js',
+  'vendor/foliate-js/paginator.js', 'vendor/foliate-js/fixed-layout.js', 'vendor/foliate-js/epub.js', 'vendor/foliate-js/mobi.js', 'vendor/foliate-js/fb2.js', 'vendor/foliate-js/comic-book.js', 'vendor/foliate-js/vendor/zip.js', 'vendor/foliate-js/vendor/fflate.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 const RUNTIME = 'quire-fonts';

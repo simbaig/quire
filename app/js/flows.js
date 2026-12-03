@@ -1,5 +1,5 @@
 // Quire — shared sheets/flows used by several screens.
-import { S, addBook, logProgress, setStatus, total, isAudio, today, findDuplicate, finishedWith, thisYear, daysBetween, save, statusLabel, touch, planFor, addDays, challengeProgress, ruleMatches } from './store.js';
+import { S, touchSettings, addBook, logProgress, setStatus, total, isAudio, today, findDuplicate, finishedWith, thisYear, daysBetween, save, statusLabel, touch, planFor, addDays, challengeProgress, ruleMatches } from './store.js';
 import { openSheet, coverHTML, icon, esc, stars, spice, toast, confetti, fmtMin, fileToDataURL, plural, fmtDate } from './ui.js';
 import { app } from './core.js';
 import { extractColor, guessGenres } from './api.js';
@@ -87,7 +87,7 @@ export function addFromResult(r, preset = 'tbr') {
     <div class="label mt">Put it on</div>
     <div class="status-grid">${['reading', 'tbr', 'finished', 'wishlist'].map((s) => `<button class="st-card st-${s} ${s === status ? 'on' : ''}" data-st="${s}">${icon(STATUS_ICON[s])}${statusLabel(s)}</button>`).join('')}</div>
     <div class="form-grid mt">
-      <label class="field">Format<select class="input" data-k="format">${S.settings.formats.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
+      <label class="field">Format<select class="input" data-k="format" data-list="formats">${S.settings.formats.map((f) => `<option>${esc(f)}</option>`).join('')}<option value="__new">Other…</option></select></label>
       <label class="field"><span data-k="plabel">Pages</span><input class="input" type="number" inputmode="numeric" data-k="pages" value="${r.pages || ''}"></label>
       <label class="field" data-k="finwrap" ${status === 'finished' ? '' : 'hidden'}>Finished on<input class="input" type="date" data-k="finish" value="${today()}"></label>
       <label class="field" data-k="pricewrap" ${status === 'wishlist' ? '' : 'hidden'}>Price<input class="input" type="number" step="0.01" inputmode="decimal" data-k="price" placeholder="0.00"></label>
@@ -139,10 +139,10 @@ export function manualAdd(preset = 'tbr', prefill = {}) {
       </div>
     </div>
     <div class="form-grid mt">
-      <label class="field">Format<select class="input" data-k="format">${S.settings.formats.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
+      <label class="field">Format<select class="input" data-k="format" data-list="formats">${S.settings.formats.map((f) => `<option>${esc(f)}</option>`).join('')}<option value="__new">Other…</option></select></label>
       <label class="field">Pages / minutes<input class="input" type="number" inputmode="numeric" data-k="pages"></label>
       <label class="field">Shelf<select class="input" data-k="status">${['reading', 'tbr', 'finished', 'wishlist', 'paused', 'dnf'].map((s) => `<option value="${s}" ${s === preset ? 'selected' : ''}>${statusLabel(s)}</option>`).join('')}</select></label>
-      <label class="field">Genre<select class="input" data-k="genre"><option value="">—</option>${S.settings.genres.map((g) => `<option>${esc(g)}</option>`).join('')}</select></label>
+      <label class="field">Genre<select class="input" data-k="genre" data-list="genres"><option value="">—</option>${S.settings.genres.map((g) => `<option>${esc(g)}</option>`).join('')}<option value="__new">Other…</option></select></label>
     </div>
     <button class="btn btn-primary wide mt" data-k="add">${icon('plus')} Add book</button>`,
     onMount(el, api) {
@@ -200,6 +200,16 @@ export function changeCover(b) {
 }
 
 /* ---------- ask for a short name (shelves, challenges) ---------- */
+/** Add a name to one of the pick lists (genres, formats, sources); returns the stored spelling. */
+export function addToList(key, name) {
+  const list = S.settings[key];
+  const hit = list.find((x) => x.toLowerCase() === name.trim().toLowerCase());
+  if (hit) return hit;
+  list.push(name.trim());
+  touchSettings();
+  return name.trim();
+}
+
 export function promptName({ title, label = 'Name', value = '', ok = 'Save', placeholder = '' }) {
   return new Promise((res) => {
     let answered = false;

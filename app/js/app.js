@@ -1,12 +1,16 @@
 // Quire — boot, router, navigation and global interactions.
 import { S, load, save, getBook, touch, touchSettings } from './store.js';
-import { initSync, onSync } from './sync.js';
+import { initSync, onSync, setNewPassword } from './sync.js';
+import { importEbooks } from './ebook.js';
+import { promptName, addToList } from './flows.js';
+import { isEbookName, FORMAT_LIST } from './files.js';
+import readerView from './views/reader.js';
+import account from './views/account.js';
 import nextView from './views/next.js';
 import wrapped from './views/wrapped.js';
 import { app, ACTIONS, defineActions } from './core.js';
-import { $, icon, countUps, initTooltips, starFillPx, reduced, closeAllSheets, burst, coverHTML, toast } from './ui.js';
+import { $, icon, esc, countUps, initTooltips, starFillPx, reduced, closeAllSheets, burst, coverHTML, toast, openSheet, plural } from './ui.js';
 import { initBackground, initTilt, refreshBackground } from './fx.js';
-import { timer, fmtClock } from './timer-state.js';
 import home from './views/home.js';
 import library from './views/library.js';
 import book from './views/book.js';
@@ -14,7 +18,6 @@ import add from './views/add.js';
 import planner from './views/planner.js';
 import stats from './views/stats.js';
 import settings from './views/settings.js';
-import timerView from './views/timer.js';
 
 const ROUTES = [
   [/^$/, home, 'home'],
@@ -24,16 +27,17 @@ const ROUTES = [
   [/^planner(?:\/(\w+))?$/, planner, 'planner'],
   [/^stats$/, stats, 'stats'],
   [/^settings$/, settings, 'settings'],
-  [/^timer\/([\w-]+)$/, timerView, ''],
+  [/^(?:account|login|signup|forgot)$/, account, 'account'],
+  [/^read\/([\w-]+)$/, readerView, ''],
   [/^next$/, nextView, 'planner'],
   [/^wrapped$/, wrapped, ''],
 ];
 let current = null;
 
 const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="27" r="16" fill="none" style="stroke:var(--text)" stroke-width="5.5"/><path d="M39 35h11v22l-5.5-4.6L39 57z" style="fill:var(--accent)"/></svg>';
-export const THEME_IDS = ['nothing', 'kindle', 'spotify', 'letterboxd', 'te'];
+export const THEME_IDS = ['nothing', 'spotify', 'te', 'gumroad', 'win95'];
 // earlier themes move to the closest brand theme
-const OLD_THEMES = { amoled: 'nothing', midnight: 'nothing', espresso: 'nothing', academia: 'nothing', forest: 'letterboxd', sea: 'letterboxd', paper: 'kindle', sage: 'kindle', matcha: 'kindle', rose: 'kindle' };
+const OLD_THEMES = { amoled: 'nothing', midnight: 'nothing', espresso: 'nothing', academia: 'nothing', forest: 'spotify', sea: 'spotify', letterboxd: 'spotify', paper: 'te', sage: 'te', matcha: 'te', rose: 'te', kindle: 'te' };
 
 function parse() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -60,7 +64,6 @@ function render(mode = 'static') {
   countUps(main);
   setNav(tab);
   scrollTo({ top: mode === 'nav' ? 0 : y, behavior: 'instant' });
-  updatePill();
 }
 app.refresh = (anim) => render(anim ? 'anim' : 'static');
 app.go = (h) => { if (location.hash === h || (h === '#/' && !location.hash)) render('static'); else location.hash = h; };
@@ -68,7 +71,7 @@ app.go = (h) => { if (location.hash === h || (h === '#/' && !location.hash)) ren
 /* ---------------- navigation ---------------- */
 const NAV = [['home', '#/', 'home', 'Home'], ['library', '#/library', 'library', 'Library'], ['add', '#/add', 'plus', 'Add book'], ['planner', '#/planner', 'calendar', 'Planner'], ['stats', '#/stats', 'chart', 'Stats']];
 function renderNav() {
-  $('#nav').innerHTML = `<a class="nav-brand" href="#/"><span class="logo">${LOGO}</span><span>Quire</span></a><span class="nav-ind" aria-hidden="true"></span>${NAV.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" class="${k === 'add' ? 'nav-add' : ''}" aria-label="${l}">${icon(ic)}<span>${k === 'add' ? l : l.split(' ')[0]}</span></a>`).join('')}<a href="#/settings" data-tab="settings" class="nav-desk">${icon('settings')}<span>Settings</span></a>`;
+  $('#nav').innerHTML = `<a class="nav-brand" href="#/"><span class="logo">${LOGO}</span><span>Quire</span></a><span class="nav-ind" aria-hidden="true"></span>${NAV.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" class="${k === 'add' ? 'nav-add' : ''}" aria-label="${l}">${icon(ic)}<span>${k === 'add' ? l : l.split(' ')[0]}</span></a>`).join('')}<a href="#/account" data-tab="account" class="nav-desk nav-account">${icon('user')}<span>Account</span></a><a href="#/settings" data-tab="settings" class="nav-desk">${icon('settings')}<span>Settings</span></a>`;
 }
 function setNav(tab) {
   $('#nav').querySelectorAll('a[data-tab]').forEach((a) => { a.classList.toggle('on', a.dataset.tab === tab); a.toggleAttribute('aria-current', a.dataset.tab === tab); });
@@ -95,22 +98,6 @@ app.applyTheme = () => {
     refreshBackground();
   });
 };
-
-/* ---------------- running-timer pill ---------------- */
-function updatePill() {
-  const pill = $('#timer-pill'), t = timer.get();
-  const onTimer = current && current.view === timerView;
-  const off = () => { pill.classList.remove('on'); document.body.classList.remove('has-pill'); };
-  if (!t || onTimer || (!t.running && timer.elapsed() < 1000)) { off(); return; }
-  const b = getBook(t.bookId);
-  if (!b) { timer.clear(); off(); return; }
-  document.body.classList.add('has-pill');
-  pill.innerHTML = `<a href="#/timer/${b.id}" class="tp-main">${coverHTML(b, 'xxs')}<span><small>${t.running ? 'Reading' : 'Paused'}</small><b data-ptime>${fmtClock(timer.elapsed())}</b></span></a><button data-act="pillToggle" class="tp-btn" aria-label="${t.running ? 'Pause' : 'Resume'}">${icon(t.running ? 'pause' : 'play')}</button>`;
-  pill.classList.toggle('paused', !t.running);
-  pill.classList.add('on');
-}
-setInterval(() => { const el = document.querySelector('[data-ptime]'); if (el) el.textContent = fmtClock(timer.elapsed()); }, 1000);
-defineActions({ pillToggle() { const t = timer.get(); if (!t) return; if (t.running) timer.pause(); else timer.play(); updatePill(); } });
 
 /* ---------------- global interactions ---------------- */
 const bookOfEl = (el) => { const w = el.closest('[data-book]'); return w ? getBook(w.dataset.book) : null; };
@@ -185,8 +172,34 @@ document.addEventListener('pointerout', (e) => {
   if (st && !st.contains(e.relatedTarget)) setStarFill(st, +st.dataset.value || 0);
 });
 
+/* "Other…" in a genre, format or source menu: name a new one, add it to the list and pick it */
+const NEW_ITEM = { genres: ['New genre', 'Genre', 'e.g. Cozy fantasy'], formats: ['New format', 'Format', 'e.g. Comic, Large print'], sources: ['New source', 'Source', 'e.g. Book swap, Indie shop'] };
+async function pickNewListItem(el) {
+  const key = el.dataset.list, [title, label, placeholder] = NEW_ITEM[key] || ['New item', 'Name', ''];
+  el.value = el.dataset.prev ?? (el.options[0] ? el.options[0].value : '');
+  const name = await promptName({ title, label, placeholder, ok: 'Add' });
+  if (!name) return;
+  const v = addToList(key, name);
+  if (![...el.options].some((o) => o.value === v)) el.add(new Option(v, v), el.options[el.options.length - 1]);
+  el.value = v;
+  el.dataset.prev = v;
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+}
+document.addEventListener('focusin', (e) => { const t = e.target; if (t.matches && t.matches('select[data-list]')) t.dataset.prev = t.value; });
+
 document.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.matches && el.matches('select[data-list]')) {
+    if (el.value === '__new') { pickNewListItem(el); return; }
+    el.dataset.prev = el.value;
+  }
+  // any "Upload ebooks" / "Attach an ebook file" picker
+  if (el.matches && el.matches('input[type="file"][data-ebook-input]')) {
+    const files = [...el.files];
+    el.value = '';
+    if (files.length) { closeAllSheets(); addEbookFiles(files, el.dataset.attach ? { attachTo: getBook(el.dataset.attach) } : {}); }
+    return;
+  }
   if (el.dataset.field !== undefined) {
     const b = bookOfEl(el); if (!b) return;
     b[el.dataset.field] = val(el); touch(b);
@@ -217,6 +230,50 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch((err) => console.warn('SW registration failed', err)));
 }
 
+/* ---------------- accounts: choose a new password after a reset link ---------------- */
+function askNewPassword() {
+  openSheet({
+    title: 'Choose a new password', cls: 'small',
+    body: `<form data-newpw><label class="field">New password<input class="input" type="password" name="pw" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></label><p class="auth-msg" data-msg role="status"></p><div class="row end mt-s"><button class="btn btn-primary" type="submit">Save password</button></div></form>`,
+    onMount(el, api) {
+      const form = el.querySelector('[data-newpw]');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = form.querySelector('[data-msg]');
+        if (form.pw.value.length < 8) { msg.textContent = 'Use at least 8 characters.'; msg.className = 'auth-msg err'; return; }
+        try { await setNewPassword(form.pw.value); api.close(); toast('Password changed. You are signed in.', 'check', 4000); }
+        catch (err) { msg.textContent = err.message; msg.className = 'auth-msg err'; }
+      });
+    },
+  });
+}
+
+/* ---------------- drop ebook files anywhere to add them ---------------- */
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dragDepth++; document.body.classList.add('dropping'); });
+addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dropping'); });
+addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener('drop', async (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove('dropping');
+  const files = [...e.dataTransfer.files].filter((f) => isEbookName(f.name));
+  if (!files.length) { toast(`Drop ${FORMAT_LIST} files to add them`, 'alert', 4000); return; }
+  await addEbookFiles(files);
+});
+/** Shared by the drop target, the Add page and the Library. */
+export async function addEbookFiles(files, opts = {}) {
+  toast(files.length > 1 ? `Adding ${plural(files.length, 'ebook')}…` : 'Adding the ebook…', 'upload', 2000);
+  const r = await importEbooks(files, opts);
+  const n = r.added.length + r.attached.length;
+  if (r.failed.length) toast(esc(`${r.failed[0].name} ${r.failed[0].why}${r.failed.length > 1 ? ` (and ${r.failed.length - 1} more)` : ''}`), 'alert', 6000);
+  if (n === 1) { toast(r.added.length ? 'Ebook added' : `File added to ${esc(r.attached[0].title)}`, 'check'); app.go(`#/book/${(r.added[0] || r.attached[0]).id}`); }
+  else if (n > 1) { toast(`Added ${plural(n, 'ebook')}`, 'check'); app.go('#/library'); }
+  else app.refresh();
+  return r;
+}
+app.addEbookFiles = addEbookFiles;
+
 /* ---------------- boot ---------------- */
 (async function boot() {
   await load();
@@ -232,7 +289,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   document.body.classList.add('ready');
   // background sync: re-render when another device's changes arrive (but never while typing)
   let lastErr = '';
-  onSync((st, changed) => {
+  onSync((st, changed, event) => {
+    if (event === 'recovery') askNewPassword();
+    else if (event === 'confirmed') toast('Email confirmed. Sign in with your email and password.', 'check', 6000);
+    else if (event && event.startsWith('link-error:')) toast(esc(event.slice(11)), 'alert', 7000);
     // keep any sync indicator on screen up to date
     document.querySelectorAll('.sync-chip').forEach((el) => {
       el.classList.toggle('busy', !!st.busy);
@@ -247,7 +307,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       app.applyTheme();
       if (!typing && !document.querySelector('.sheet-wrap')) app.refresh();
-    } else if (current && current.view === settings && !document.querySelector('.sheet-wrap')) app.refresh();
+    } else if (current && (current.view === settings || current.view === account) && !document.querySelector('.sheet-wrap')
+      && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) app.refresh();
+    // signing in or out elsewhere (another tab, an expired session) moves the account pages along
+    if (event === 'signed-out' && current && current.view === account) app.go('#/login');
   });
   initSync();
   const sp = document.getElementById('splash');

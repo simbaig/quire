@@ -3,7 +3,16 @@ import { S, today, finishedWith, finishEvents, streaks, dayMap, timeLeft, pct, t
 import { icon, esc, coverHTML, ring, pbar, fmtMin, fmtDate, stars, greeting, plural, strHash } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { openProgress, planLine } from '../flows.js';
-import { syncState } from '../sync.js';
+import { syncState, cloudState } from '../sync.js';
+
+/** Account button: your initial when signed in, a person icon when not. */
+export function accountBtn() {
+  const st = cloudState();
+  if (!st.configured) return '';
+  return st.signedIn
+    ? `<a class="icon-btn acct-btn" href="#/account" aria-label="Account" data-tip="${esc(st.email)}"><span>${esc((st.email || '?')[0].toUpperCase())}</span></a>`
+    : `<a class="icon-btn" href="#/login" aria-label="Log in" data-tip="Log in or sign up">${icon('user')}</a>`;
+}
 
 /** Small cloud-sync status button (only when sync is on); app.js keeps it live. */
 export function syncChip() {
@@ -34,7 +43,7 @@ function quoteOfDay() {
 function emptyHome() {
   return `<div class="page home">
     <header class="home-head rise"><div><div class="eyebrow">${fmtDate(today())}</div><h1>${greeting()}${S.settings.name ? `, <em>${esc(S.settings.name)}</em>` : ''}</h1></div>
-    <a class="icon-btn" href="#/settings" aria-label="Settings">${icon('settings')}</a></header>
+    <span class="row gap-s">${accountBtn()}<a class="icon-btn" href="#/settings" aria-label="Settings">${icon('settings')}</a></span></header>
     <section class="hero-empty rise" style="--i:1">
       <div class="floating-books" aria-hidden="true"><span style="--r:0deg;--d:0s;--h:96px;--c:#9c4a2f"></span><span style="--r:0deg;--d:.12s;--h:110px;--c:#2f5d6b"></span><span style="--r:0deg;--d:.24s;--h:88px;--c:#b8862e"></span><span style="--r:0deg;--d:.36s;--h:104px;--c:#4f6f46"></span><span style="--r:12deg;--d:.5s;--h:92px;--c:#7a3b3b"></span></div>
       <h2>Start your reading journal</h2>
@@ -59,8 +68,8 @@ function readingCard(b, i) {
       <div class="rd-prog">${pbar(p)}<div class="rd-meta"><span>${where}</span><b>${p}%</b></div></div>
       ${b.target ? planLine(b) : tot && p < 100 ? `<div class="muted xs">${left.est ? 'about ' : ''}${fmtMin(left.min)} left${left.est ? ' (est.)' : ''}</div>` : ''}
       <div class="row gap-s">
-        <button class="btn sm" data-act="quickProgress" data-id="${b.id}">${icon('bookmark')} Update</button>
-        <a class="btn sm btn-ink" href="#/timer/${b.id}">${icon('play')} Read</a>
+        <button class="btn sm ${b.ebook ? '' : 'btn-ink'}" data-act="quickProgress" data-id="${b.id}">${icon('bookmark')} Update pages</button>
+        ${b.ebook ? `<a class="btn sm btn-ink" href="#/read/${b.id}">${icon('bookOpen')} Read</a>` : ''}
       </div>
     </div>
   </article>`;
@@ -98,6 +107,7 @@ export default {
         <div class="row gap-s">
           ${app.installPrompt ? `<button class="icon-btn glow-btn" data-act="install" aria-label="Install app" data-tip="Install Quire">${icon('phone')}</button>` : ''}
           ${syncChip()}
+          ${accountBtn()}
           <a class="icon-btn" href="#/settings" aria-label="Settings">${icon('settings')}</a>
         </div>
       </header>

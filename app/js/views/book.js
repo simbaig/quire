@@ -1,11 +1,27 @@
 // Book page — 3D book, status, progress, rating/spice/moods, review, quotes, characters, details, sessions.
-import { S, STATUSES, MOODS, PACES, getBook, setStatus, readAgain, deleteBook, deleteSession, total, isAudio, pct, timeLeft, daysBetween, today, ym, uid, touch, statusLabel, planFor, createShelf, toggleShelf } from '../store.js';
+import { S, touchSettings, STATUSES, MOODS, PACES, getBook, setStatus, readAgain, deleteBook, deleteSession, total, isAudio, pct, timeLeft, daysBetween, today, ym, uid, touch, statusLabel, planFor, createShelf, toggleShelf } from '../store.js';
 import { icon, esc, coverHTML, stars, spice, ring, fmtDate, fmtMin, bookColor, plural, confirmSheet, toast, openSheet, burst, sum, money, emptyState } from '../ui.js';
 import { app, defineActions } from '../core.js';
-import { openProgress, celebrateFinish, changeCover, openPlan, planLine, promptName } from '../flows.js';
+import { openProgress, celebrateFinish, changeCover, openPlan, planLine, promptName, addToList } from '../flows.js';
+import { ACCEPT, getFile, deleteFile } from '../files.js';
+import { ebookLine } from './reader.js';
+import { cloudState, removeEbook } from '../sync.js';
 
 const bookOf = (el) => { const w = el.closest('[data-book]'); return w ? getBook(w.dataset.book) : null; };
-const opt = (list, cur) => list.map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+const opt = (list, cur) => [...new Set([...list, cur].filter(Boolean))].map((x) => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+/** The last option of a list menu: pick it to add a new entry (handled in app.js). */
+export const otherOpt = '<option value="__new">Other…</option>';
+
+function ebookCard(b) {
+  if (!b.ebook) return '';
+  const cs = cloudState();
+  const where = !cs.signedIn ? 'On this device' : b.ebook.cloud ? 'Saved to your account' : b.ebook.tooBig ? 'Over 50 MB, so it stays on this device' : 'Uploading to your account…';
+  return `<section class="card ebook-card rise" style="--i:2">
+    <span class="upload-ic">${icon('bookOpen')}</span>
+    <div class="grow"><b>${esc(b.ebook.fmt || 'eBook')} ebook</b><div class="muted sm">${ebookLine(b)}<br>${where}</div></div>
+    <div class="row gap-s"><a class="btn btn-primary" href="#/read/${b.id}">${icon('bookOpen')} ${b.ebook.fraction > 0.001 ? 'Continue reading' : 'Start reading'}</a><button class="icon-btn" data-act="bkEbookMenu" aria-label="Ebook file options">${icon('more')}</button></div>
+  </section>`;
+}
 
 function stateCard(b) {
   const audio = isAudio(b), tot = total(b), p = pct(b);
@@ -22,7 +38,6 @@ function stateCard(b) {
         <div class="muted sm">${[tot && p < 100 ? `${left.est ? '~' : ''}${fmtMin(left.min)} left` : '', b.start ? `day ${day} · started ${fmtDate(b.start, false)}` : '', mins ? `${fmtMin(mins)} read` : ''].filter(Boolean).join(' · ')}</div>
         <div class="row gap-s mt-s wrap">
           <button class="btn btn-primary" data-act="bkProgress">${icon('bookmark')} Update progress</button>
-          <a class="btn" href="#/timer/${b.id}">${icon('timer')} Reading session</a>
         </div>
         ${tot ? (b.target ? `<div class="plan-box">${planLine(b)}<div class="plan-meta muted xs">${(() => { const pl = planFor(b); return pl && !pl.overdue ? `${pl.perDay} ${audio ? 'min' : 'pages'} a day · ${plural(pl.daysLeft, 'day')} left` : ''; })()}<button class="link-sm" data-act="planEdit" data-id="${b.id}">change</button></div></div>`
           : `<button class="plan-cta" data-act="planEdit" data-id="${b.id}">${icon('calendar')}<span><b>Set a finish date</b><small class="muted">Get a daily page target to finish on time</small></span>${icon('next')}</button>`) : ''}
@@ -112,6 +127,7 @@ export default {
       </div>
     </section>
 
+    ${ebookCard(b)}
     ${stateCard(b)}
 
     <div class="b-grid">
@@ -162,8 +178,8 @@ export default {
         <label class="field wide-2">Title<input class="input" data-field="title" data-refresh value="${esc(b.title)}"></label>
         <label class="field">Author<input class="input" data-field="author" value="${esc(b.author)}"></label>
         <label class="field">${audio ? 'Length (minutes)' : 'Pages'}<input class="input" type="number" inputmode="numeric" data-field="pages" data-type="num" data-refresh value="${b.pages || ''}"></label>
-        <label class="field">Format<select class="input" data-field="format" data-refresh>${opt(st.formats, b.format)}</select></label>
-        <label class="field">Source<select class="input" data-field="source" data-refresh><option value="">—</option>${opt(st.sources, b.source)}</select></label>
+        <label class="field">Format<select class="input" data-field="format" data-refresh data-list="formats">${opt(st.formats, b.format)}${otherOpt}</select></label>
+        <label class="field">Source<select class="input" data-field="source" data-refresh data-list="sources"><option value="">—</option>${opt(st.sources, b.source)}${otherOpt}</select></label>
         ${b.source === 'Library' || b.dueDate ? `<label class="field">Library due date<input class="input" type="date" data-field="dueDate" value="${esc(b.dueDate)}"></label>` : ''}
         <label class="field">Price paid (${esc(st.currency)})<input class="input" type="number" step="0.01" inputmode="decimal" data-field="price" value="${esc(b.price)}"></label>
         <label class="field">Bought on<input class="input" type="date" data-field="purchased" value="${esc(b.purchased)}"></label>
@@ -182,11 +198,13 @@ export default {
       <div class="label mt">Shelves</div>
       <div class="chips">${S.shelves.map((sh) => `<button class="chip sm ${sh.books.includes(b.id) ? 'on' : ''}" data-act="bkShelf" data-v="${sh.id}">${icon('layers')}${esc(sh.name)}</button>`).join('')}<button class="chip sm" data-act="bkNewShelf">${icon('plus')} New shelf</button></div>
       <div class="label mt">Genres</div>
-      <div class="chips">${st.genres.map((g) => `<button class="chip sm ${b.genres.includes(g) ? 'on' : ''}" data-act="bkGenre" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+      <div class="chips" data-genres>${[...new Set([...st.genres, ...b.genres])].map((g) => `<button class="chip sm ${b.genres.includes(g) ? 'on' : ''}" data-act="bkGenre" data-v="${esc(g)}">${esc(g)}</button>`).join('')}<button class="chip sm" data-act="bkNewGenre">${icon('plus')} New genre</button></div>
+      <p class="muted xs mt-s">Long-press a genre (or right-click) to remove it from your list.</p>
       ${b.description ? `<details class="desc mt"><summary>About this book</summary><p>${esc(b.description)}</p></details>` : ''}
     </section>
 
     <div class="row gap center wrap mt rise" style="--i:9">
+      ${b.ebook ? '' : `<label class="btn ">${icon('upload')} Attach an ebook file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label>`}
       <button class="btn" data-act="bkCover">${icon('image')} Change cover</button>
       <button class="btn btn-ghost danger-t" data-act="bkDelete">${icon('trash')} Delete book</button>
     </div>
@@ -203,6 +221,27 @@ export default {
     hero.addEventListener('pointerleave', () => { bk.style.removeProperty('--by'); bk.style.removeProperty('--bx'); });
   },
 };
+
+/* hold a genre chip (or right-click it) to remove that genre from the list */
+let genreHeld = false, holdT = 0;
+async function removeGenre(g) {
+  if (!S.settings.genres.includes(g)) return;
+  if (S.settings.genres.length <= 1) { toast('Keep at least one genre', 'alert'); return; }
+  if (!(await confirmSheet({ title: `Remove “${esc(g)}” from your genres?`, text: 'It disappears from genre pickers and filters. Books already tagged with it keep the tag.', ok: 'Remove genre', danger: true }))) return;
+  S.settings.genres = S.settings.genres.filter((x) => x !== g);
+  touchSettings(); app.refresh();
+}
+document.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest && e.target.closest('[data-act="bkGenre"]');
+  if (!c) return;
+  genreHeld = false; clearTimeout(holdT);
+  holdT = setTimeout(() => { genreHeld = true; if (navigator.vibrate) navigator.vibrate(12); removeGenre(c.dataset.v); }, 550);
+});
+for (const ev of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(ev, () => clearTimeout(holdT), true);
+document.addEventListener('contextmenu', (e) => {
+  const c = e.target.closest && e.target.closest('[data-act="bkGenre"]');
+  if (c) { e.preventDefault(); clearTimeout(holdT); removeGenre(c.dataset.v); }
+});
 
 defineActions({
   back() { if (history.length > 1) history.back(); else app.go('#/library'); },
@@ -243,7 +282,8 @@ defineActions({
   bkClearRating(el) { const b = bookOf(el); b.rating = 0; touch(b); app.refresh(); },
   bkPace(el) { const b = bookOf(el); b.pace = b.pace === el.dataset.v ? '' : el.dataset.v; touch(b); el.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === b.pace)); },
   bkMood(el) { const b = bookOf(el), v = el.dataset.v; b.moods = b.moods.includes(v) ? b.moods.filter((x) => x !== v) : [...b.moods, v]; touch(b); el.classList.toggle('on'); },
-  bkGenre(el) { const b = bookOf(el), v = el.dataset.v; b.genres = b.genres.includes(v) ? b.genres.filter((x) => x !== v) : [...b.genres, v]; touch(b); el.classList.toggle('on'); },
+  bkGenre(el) {
+    if (genreHeld) { genreHeld = false; return; } const b = bookOf(el), v = el.dataset.v; b.genres = b.genres.includes(v) ? b.genres.filter((x) => x !== v) : [...b.genres, v]; touch(b); el.classList.toggle('on'); },
   bkNoteType(el) { el.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === el)); const ta = el.closest('.note-add').querySelector('[data-note]'); ta.placeholder = el.dataset.v === 'quote' ? 'Type a line you loved…' : 'What are you thinking right now?'; },
   bkAddNote(el) {
     const b = bookOf(el), box = el.closest('.note-add');
@@ -263,10 +303,43 @@ defineActions({
   bkDelChar(el) { const b = bookOf(el); b.characters.splice(+el.dataset.i, 1); touch(b); app.refresh(); },
   async bkDelSession(el) { if (await confirmSheet({ title: 'Delete this session?', text: 'Your book progress stays as it is.', ok: 'Delete', danger: true })) { deleteSession(el.dataset.id); app.refresh(); } },
   bkCover(el) { changeCover(bookOf(el)); },
+  async bkNewGenre(el) {
+    const b = bookOf(el);
+    const name = await promptName({ title: 'New genre', label: 'Genre', placeholder: 'e.g. Cozy fantasy', ok: 'Add genre' });
+    if (!name) return;
+    const g = addToList('genres', name);
+    if (b && !b.genres.includes(g)) { b.genres.push(g); touch(b); }
+    app.refresh();
+  },
+  bkEbookMenu(el) {
+    const b = bookOf(el);
+    openSheet({
+      cls: 'small menu',
+      body: `<div class="menu-list" data-book="${b.id}">
+        <a class="menu-i" href="#/read/${b.id}" data-close>${icon('bookOpen')} Read</a>
+        <label class="menu-i">${icon('upload')} Replace with another file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label>
+        <button class="menu-i" data-act="bkEbookSave" data-close>${icon('download')} Save a copy of the file</button>
+        <button class="menu-i danger-t" data-act="bkEbookRemove" data-close>${icon('trash')} Remove the file (keep the book)</button>
+      </div>`,
+    });
+  },
+  async bkEbookSave(el) {
+    const b = bookOf(el), rec = await getFile(b.id);
+    if (!rec) { toast('The file is not on this device yet. Open the book once to download it.', 'alert', 4000); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(rec.blob); a.download = rec.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  },
+  async bkEbookRemove(el) {
+    const b = bookOf(el);
+    if (!(await confirmSheet({ title: 'Remove the ebook file?', text: `The file for <b>${esc(b.title)}</b> is removed from this device${cloudState().signedIn ? ' and from your account' : ''}. The book, your notes and reading history stay.`, ok: 'Remove file', danger: true }))) return;
+    await deleteFile(b.id).catch(() => {});
+    if (b.ebook.cloud) removeEbook(b.id).catch(() => {});
+    delete b.ebook; touch(b); toast('Ebook file removed', 'trash'); app.refresh();
+  },
   async bkDelete(el) {
     const b = bookOf(el);
     if (await confirmSheet({ title: 'Delete this book?', text: `<b>${esc(b.title)}</b>, its notes and reading sessions will be removed from this device. This can't be undone.`, ok: 'Delete book', danger: true })) {
-      deleteBook(b.id); toast('Book deleted', 'trash'); app.go('#/library');
+      deleteBook(b.id); deleteFile(b.id).catch(() => {}); toast('Book deleted', 'trash'); app.go('#/library');
     }
   },
   bkMenu(el) {
@@ -275,7 +348,7 @@ defineActions({
     openSheet({
       cls: 'small menu',
       body: `<div class="menu-list" data-book="${b.id}">
-        <a class="menu-i" href="#/timer/${b.id}" data-close>${icon('timer')} Start a reading session</a>
+        ${b.ebook ? `<a class="menu-i" href="#/read/${b.id}" data-close>${icon('bookOpen')} Read the ebook</a>` : `<label class="menu-i">${icon('upload')} Attach an ebook file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label>`}
         <button class="menu-i" data-act="bkProgress" data-close>${icon('bookmark')} Update progress</button>
         <button class="menu-i" data-act="bkPlan" data-close>${icon('calendar')} ${planned ? 'Remove from' : 'Add to'} this month's TBR</button>
         <button class="menu-i" data-act="bkCover" data-close>${icon('image')} Change cover</button>

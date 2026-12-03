@@ -392,7 +392,7 @@ function log() {
     ${days.length ? days.map((d, i) => { const ss = byDay[d]; return `<section class="log-day rise" style="--i:${2 + Math.min(i, 12)}">
       <div class="log-h"><b>${fmtDate(d)}</b><span class="muted sm">${[sum(ss, (s) => s.minutes) ? fmtMin(sum(ss, (s) => s.minutes)) : '', sum(ss, (s) => s.pages) ? `${sum(ss, (s) => s.pages)} pages` : ''].filter(Boolean).join(' · ')}</span></div>
       ${ss.map((s) => { const b = getBook(s.bookId); return b ? `<div class="sess card"><a href="#/book/${b.id}">${coverHTML(b, 'xxs')}</a><a href="#/book/${b.id}" class="grow"><b>${esc(b.title)}</b><small class="muted d-block">${[s.minutes ? fmtMin(s.minutes) : '', s.pages ? `${s.pages} pages` : '', s.to ? (s.audio ? `to ${fmtMin(s.to)}` : `to p. ${s.to}`) : ''].filter(Boolean).join(' · ')}${s.note ? ` — ${esc(s.note)}` : ''}</small></a>${s.mood ? `<span class="sess-m">${s.mood}</span>` : ''}<button class="icon-btn sm" data-act="logDel" data-id="${s.id}" aria-label="Delete">${icon('trash')}</button></div>` : ''; }).join('')}
-    </section>`; }).join('') : emptyState('history', 'No sessions yet', 'Update your progress or start a reading session to fill your log.', '')}
+    </section>`; }).join('') : emptyState('history', 'No sessions yet', 'Update your pages as you read and each update shows up here.', '')}
   </div>`;
 }
 

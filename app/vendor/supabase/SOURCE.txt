@@ -1,0 +1,2 @@
+@supabase/supabase-js 2.119.2 (MIT, https://github.com/supabase/supabase-js)
+File: dist/umd/supabase.js from the npm package, via cdn.jsdelivr.net.

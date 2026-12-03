@@ -4,54 +4,15 @@ import { icon, esc, toast, confirmSheet, download, openSheet, plural, fmtDate } 
 import { app, defineActions, ACTIONS } from '../core.js';
 import { colorize } from '../flows.js';
 import { loadSample, removeSample } from '../sample.js';
-import { syncState, connect, disconnect, syncNow, syncToken, qrSvg } from '../sync.js';
-
-const ago = (ts) => {
-  if (!ts) return 'not yet';
-  const s = Math.round((Date.now() - ts) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return fmtDate(new Date(ts).toISOString().slice(0, 10));
-};
-function syncCard() {
-  const st = syncState();
-  if (!st.connected) {
-    return `<section class="card rise" id="sync">
-      <div class="card-h"><h3>${icon('repeat')} Sync between devices</h3></div>
-      <p class="muted sm">Keep your phone and computer in step. Quire keeps a private copy of your library in a secret GitHub Gist (free) and merges the changes from each device automatically.</p>
-      <ol class="steps">
-        <li>Sign in to GitHub, or create a free account.</li>
-        <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Quire%20sync" target="_blank" rel="noopener">Create a sync code</a>. The “gist” box is already ticked — choose an expiry (“No expiration” is easiest), press <b>Generate token</b> and copy it.</li>
-        <li>Paste it here, then use the same code on your other device.</li>
-      </ol>
-      <div class="row gap-s mt-s"><input class="input" type="password" data-synctoken placeholder="Paste your sync code (ghp_…)" autocomplete="off" spellcheck="false"><button class="btn btn-primary" data-act="syncConnect">Connect</button></div>
-      ${'BarcodeDetector' in window ? `<button class="btn sm btn-ghost mt-s" data-act="syncScan">${icon('scan')} Scan the code from my other device</button>` : ''}
-      <p class="muted xs mt-s">The code stays on this device and is only sent to GitHub.</p>
-    </section>`;
-  }
-  return `<section class="card rise" id="sync">
-    <div class="card-h"><h3>${icon('repeat')} Sync between devices</h3><span class="sync-pill ${st.error ? 'err' : 'ok'}">${st.error ? 'Problem' : 'On'}</span></div>
-    <p class="sm">${st.error ? `<span class="danger-t">${esc(st.error)}</span>` : `Last synced ${ago(st.last)}.`}</p>
-    <p class="muted sm">Changes upload about a second after you make them. The app checks for the other device's changes when you open it, when you come back to it, and every 30 seconds while it's open.</p>
-    <p class="muted xs">This copy of Quire: <b>${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</b> — use the same address on every device you sync.</p>
-    <div class="row gap-s wrap mt-s"><button class="btn btn-primary" data-act="syncNow">${icon('repeat')} Sync now</button><button class="btn" data-act="syncLink">${icon('phone')} Link another device</button><button class="btn btn-ghost danger-t" data-act="syncOff">Turn off</button></div>
-  </section>`;
-}
+import { cloudState, signOut } from '../sync.js';
 
 export const THEMES = [
   { id: 'nothing', name: 'Nothing', tag: 'AMOLED black, red, dot matrix', c: ['#000000', '#f2f2f2', '#e8232f'] },
-  { id: 'kindle', name: 'Kindle', tag: 'E-ink paper, greyscale covers', c: ['#efefea', '#121212', '#121212'] },
   { id: 'spotify', name: 'Spotify', tag: 'Near-black and green', c: ['#121212', '#ffffff', '#1ed760'] },
-  { id: 'letterboxd', name: 'Letterboxd', tag: 'Slate, green stars', c: ['#14181c', '#ddeeff', '#00e054'] },
   { id: 'te', name: 'Teenage Engineering', tag: 'Hardware grey and orange', c: ['#e9e9e6', '#111111', '#ff5a00'] },
+  { id: 'gumroad', name: 'Gumroad', tag: 'Pink, black outlines, hard shadows', c: ['#f4f4f0', '#000000', '#ff90e8'] },
+  { id: 'win95', name: 'Windows 95', tag: 'Teal desktop, grey bevels', c: ['#008080', '#c0c0c0', '#000080'] },
 ];
-
-const listEditor = (key, label, hint) => `<div class="card rise">
-  <div class="card-h"><h3>${label}</h3><span class="muted xs">${hint}</span></div>
-  <div class="chips">${S.settings[key].map((g) => `<span class="chip sm on">${esc(g)}<button class="chip-x" data-act="setRm" data-list="${key}" data-v="${esc(g)}" aria-label="Remove ${esc(g)}">${icon('x')}</button></span>`).join('')}</div>
-  <div class="row gap-s mt-s"><input class="input" placeholder="Add ${label.toLowerCase().replace(/s$/, '')}…" data-new="${key}"><button class="btn" data-act="setAdd" data-list="${key}">${icon('plus')} Add</button></div>
-</div>`;
 
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -102,11 +63,7 @@ export default {
         <label class="field">Google Books API key <span class="opt">optional · stays on this device</span><input class="input" data-setting="gbKey" value="${esc(st.gbKey || '')}" placeholder="AIza…" autocomplete="off" spellcheck="false"></label>
       </section>
 
-      ${listEditor('genres', 'Genres', 'used for filters & stats')}
-      ${listEditor('formats', 'Formats', '“Audiobook” tracks minutes')}
-      ${listEditor('sources', 'Sources', '“Library” enables due dates')}
 
-      ${syncCard()}
 
       <section class="card rise">
         <div class="card-h"><h3>${icon('phone')} Install on your phone or computer</h3></div>
@@ -220,84 +177,11 @@ function exportCSV() {
 
 defineActions({
   setTheme(el) { S.settings.theme = el.dataset.v; touchSettings(); app.applyTheme(); el.parentElement.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('on', c === el)); },
-  setAdd(el) {
-    const k = el.dataset.list, inp = document.querySelector(`[data-new="${k}"]`), v = inp.value.trim();
-    if (!v || S.settings[k].includes(v)) return;
-    S.settings[k].push(v); touchSettings(); app.refresh();
-  },
-  setRm(el) {
-    const k = el.dataset.list;
-    if (S.settings[k].length <= 1) return;
-    S.settings[k] = S.settings[k].filter((x) => x !== el.dataset.v); touchSettings(); app.refresh();
-  },
-  async syncConnect() {
-    const inp = document.querySelector('[data-synctoken]');
-    const tok = inp ? inp.value.trim() : '';
-    if (!tok) { if (inp) inp.focus(); toast('Paste your sync code first', 'alert'); return; }
-    toast('Connecting to GitHub…', 'repeat', 1800);
-    try { await connect(tok); toast('Sync is on — this device is linked', 'check', 3200); }
-    catch (e) { toast(esc(e.message), 'alert', 5000); }
-    app.refresh();
-  },
-  async syncNow() {
-    try { const changed = await syncNow(); toast(changed ? 'Synced — new changes pulled in' : 'Everything is up to date', 'check'); }
-    catch (e) { toast(esc(e.message), 'alert', 5000); }
-    app.refresh();
-  },
-  async syncOff() {
-    if (!(await confirmSheet({ title: 'Turn off sync on this device?', text: 'Your books stay here and in your Gist. Other devices keep syncing.', ok: 'Turn off' }))) return;
-    disconnect(); toast('Sync turned off on this device', 'check'); app.refresh();
-  },
-  async syncLink() {
-    const tok = syncToken();
-    openSheet({
-      title: 'Link another device', cls: 'small',
-      body: `<p class="muted sm">On your other device open <b>Settings → Sync between devices</b>, then scan this code or paste it.</p>
-        <div class="qr" data-qr><div class="muted sm">Loading…</div></div>
-        <div class="row gap-s mt-s"><input class="input" type="password" value="${esc(tok)}" readonly data-k="tok"><button class="btn" data-k="copy">${icon('file')} Copy</button></div>
-        <p class="note-warn">${icon('alert')}<span>This code unlocks your Quire data. Only scan it with your own devices and don't share screenshots of it.</span></p>`,
-      onMount(el) {
-        qrSvg(tok).then((svg) => { el.querySelector('[data-qr]').innerHTML = svg; }).catch((e) => { el.querySelector('[data-qr]').innerHTML = `<p class="muted sm">${esc(e.message)} Use Copy instead.</p>`; });
-        el.querySelector('[data-k="copy"]').onclick = async () => { try { await navigator.clipboard.writeText(tok); toast('Code copied', 'check'); } catch (e) { const i = el.querySelector('[data-k="tok"]'); i.type = 'text'; i.select(); } };
-      },
-    });
-  },
-  async syncScan() {
-    let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
-    catch (e) { toast('Camera not available', 'alert'); return; }
-    let alive = true;
-    openSheet({
-      title: 'Scan the sync code', cls: 'scan-sheet',
-      body: '<div class="scanner"><video playsinline muted autoplay></video><div class="scan-line"></div></div><p class="muted sm center-text">On your other device: Settings → Sync → Link another device.</p>',
-      onMount(el, api) {
-        const v = el.querySelector('video');
-        v.srcObject = stream;
-        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-        const loop = async () => {
-          if (!alive) return;
-          try {
-            const codes = v.readyState >= 2 ? await det.detect(v) : [];
-            if (codes[0] && codes[0].rawValue) {
-              alive = false; api.close();
-              const inp = document.querySelector('[data-synctoken]');
-              if (inp) inp.value = codes[0].rawValue;
-              ACTIONS.syncConnect();
-              return;
-            }
-          } catch (e) { /* frame not ready */ }
-          setTimeout(loop, 250);
-        };
-        loop();
-      },
-      onClose() { alive = false; stream.getTracks().forEach((t) => t.stop()); },
-    });
-  },
   setExport() { download(`quire-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData()); toast('Backup downloaded', 'download'); },
   setCSV() { exportCSV(); },
   async setReset() {
     if (!(await confirmSheet({ title: 'Erase everything?', text: 'All books, sessions, notes and settings on this device will be deleted. Export a backup first if you might want them back.', ok: 'Erase everything', danger: true }))) return;
-    disconnect();
+    if (cloudState().signedIn) await signOut();
     await resetAll(); app.applyTheme(); toast('Everything erased on this device', 'trash'); app.go('#/');
   },
   async loadSample() {

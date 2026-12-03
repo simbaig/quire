@@ -1,5 +1,6 @@
 // Add — search Google Books + Open Library, scan an ISBN barcode, or add by hand.
 import { S, findDuplicate } from '../store.js';
+import { ACCEPT, FORMAT_LIST } from '../files.js';
 import { icon, esc, coverHTML, openSheet, toast } from '../ui.js';
 import { defineActions } from '../core.js';
 import { searchBooks } from '../api.js';
@@ -53,6 +54,11 @@ export default {
         <label class="search big">${icon('search')}<input type="search" data-addq placeholder="Title, author or ISBN" autocomplete="off" enterkeyhint="search" value="${esc(lastQ)}" aria-label="Search books"></label>
         ${canScan ? `<button class="icon-btn lg" data-act="addScan" aria-label="Scan barcode" data-tip="Scan a barcode">${icon('scan')}</button>` : ''}
       </div>
+      <section class="upload-card rise" style="--i:1">
+        <span class="upload-ic">${icon('bookOpen')}</span>
+        <div class="grow"><b>Read your own ebooks here</b><div class="muted sm">Upload ${FORMAT_LIST} files, or drop them anywhere on this page.</div></div>
+        <label class="btn btn-primary">${icon('upload')} Upload ebooks<input type="file" accept="${ACCEPT}" multiple data-ebook-input hidden></label>
+      </section>
       <div class="chips scroll rise ideas" style="--i:2" ${lastQ ? 'hidden' : ''}>${IDEAS.map((x) => `<button class="chip" data-act="addIdea">${esc(x)}</button>`).join('')}</div>
       <div class="results" data-results>${resultsHTML()}</div>
       <div class="add-alt rise" style="--i:3">

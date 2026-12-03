@@ -3,6 +3,7 @@ import { S, STATUSES, MOODS, statusLabel, pct, total, isAudio, createShelf, rena
 import { icon, esc, coverHTML, stars, bookColor, lum, hue, strHash, openSheet, fmtDate, pbar, emptyState, plural, confirmSheet, toast } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { promptName } from '../flows.js';
+import { ACCEPT } from '../files.js';
 
 const PREF = 'folio-library';
 const BLANK = { view: 'shelf', status: 'all', shelf: '', sort: 'added', q: '', genre: '', rating: '', year: '', format: '', source: '', mood: '' };
@@ -123,6 +124,7 @@ export default {
       <div class="lib-tools rise" style="--i:2">
         <label class="search">${icon('search')}<input type="search" placeholder="Search title, author, series, tag" value="${esc(f.q)}" data-libq aria-label="Search library"></label>
         <button class="btn icon-txt ${nf ? 'has' : ''}" data-act="libFilters">${icon('filter')}<span class="hide-sm">Filters</span>${nf ? `<b class="badge">${nf}</b>` : ''}</button>
+        <label class="btn icon-txt" data-tip="Upload ebooks">${icon('upload')}<span class="hide-sm">Upload</span><input type="file" accept="${ACCEPT}" multiple data-ebook-input hidden></label>
         <select class="input sort" data-libsort aria-label="Sort">${SORTS.map(([v, l]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
       </div>
       <div class="lib-content rise" style="--i:3" data-libc>${content(list)}</div>
