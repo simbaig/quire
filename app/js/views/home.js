@@ -4,6 +4,7 @@ import { icon, esc, coverHTML, ring, pbar, fmtMin, fmtDate, stars, greeting, plu
 import { app, defineActions } from '../core.js';
 import { openProgress, planLine } from '../flows.js';
 import { syncState, cloudState } from '../sync.js';
+import { dueWords } from './vocab.js';
 
 /** Account button: your initial when signed in, a person icon when not. */
 export function accountBtn() {
@@ -69,7 +70,6 @@ function readingCard(b, i) {
       ${b.target ? planLine(b) : tot && p < 100 ? `<div class="muted xs">${left.est ? 'about ' : ''}${fmtMin(left.min)} left${left.est ? ' (est.)' : ''}</div>` : ''}
       <div class="row gap-s">
         <button class="btn sm ${b.ebook ? '' : 'btn-ink'}" data-act="quickProgress" data-id="${b.id}">${icon('bookmark')} Update pages</button>
-        ${b.audio && b.audio.length ? `<button class="icon-btn sm" data-act="bkAudioUpdate" data-id="${b.id}" aria-label="Update where you are in the audiobook" data-tip="I listened">${icon('headphones')}</button>` : ''}
         ${b.ebook ? `<a class="btn sm btn-ink" href="#/read/${b.id}">${icon('bookOpen')} Read</a>` : ''}
       </div>
     </div>
@@ -140,6 +140,8 @@ export default {
       </a>` : ''}
 
       ${loans.length ? `<section class="section rise" style="--i:3"><div class="loan-strip">${loans.map((b) => { const d = Math.round((pdate(b.dueDate) - pdate(t)) / 864e5); return `<a href="#/planner/loans" class="loan-chip ${d < 0 ? 'late' : d <= 3 ? 'soon' : ''}">${icon('bank')}<span><b>${esc(b.title)}</b> ${d < 0 ? `overdue by ${plural(-d, 'day')}` : d === 0 ? 'due today' : `due in ${plural(d, 'day')}`}</span></a>`; }).join('')}</div></section>` : ''}
+
+      ${dueWords().length ? `<a class="vocab-nudge rise" style="--i:3" href="#/planner/words"><span class="vn-ic">${icon('bookOpen')}</span><span class="grow"><b>${plural(dueWords().length, 'word')} to review</b><small class="muted d-block">Words you looked up while reading. A minute of flashcards keeps them.</small></span>${icon('next')}</a>` : ''}
 
       <section class="section">
         <div class="sec-head rise" style="--i:4"><h2>Up next</h2><span class="row gap"><a href="#/next">What should I read?</a><a href="#/library?status=tbr">${plural(S.books.filter((b) => b.status === 'tbr').length, 'book')}</a></span></div>

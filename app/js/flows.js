@@ -1,5 +1,5 @@
 // Quire — shared sheets/flows used by several screens.
-import { S, touchSettings, addBook, logProgress, setStatus, total, isAudio, today, findDuplicate, finishedWith, thisYear, daysBetween, save, statusLabel, touch, planFor, addDays, challengeProgress, ruleMatches } from './store.js';
+import { S, touchSettings, estimateMinutes, addBook, logProgress, setStatus, total, isAudio, today, findDuplicate, finishedWith, thisYear, daysBetween, save, statusLabel, touch, planFor, addDays, challengeProgress, ruleMatches } from './store.js';
 import { openSheet, coverHTML, icon, esc, stars, spice, toast, confetti, fmtMin, fileToDataURL, plural, fmtDate } from './ui.js';
 import { app } from './core.js';
 import { extractColor, guessGenres } from './api.js';
@@ -27,15 +27,17 @@ export function openProgress(b) {
     <div class="ps-unit muted">${audio ? 'minutes listened' : 'current page'}</div>
     ${tot ? `<input type="range" class="range" min="0" max="${tot}" value="${b.progress || 0}" data-k="range" aria-label="Progress">` : ''}
     <div class="chips center mt-s">${steps.map((s) => `<button class="chip" data-add="${s}">+${audio ? fmtMin(s) : s}</button>`).join('')}${tot ? `<button class="chip on" data-k="end">${icon('check')} Finished it</button>` : ''}</div>
-    ${audio ? '' : '<label class="field mt">Minutes spent reading <span class="opt">optional, improves time-left estimates</span><input class="input" type="number" inputmode="numeric" data-k="min" placeholder="e.g. 25"></label>'}
+    ${audio ? '' : '<label class="field mt">Minutes spent reading <span class="opt">leave empty and Quire estimates it from your pace</span><input class="input" type="number" inputmode="numeric" data-k="min" placeholder="e.g. 25"></label>'}
     <button class="btn btn-primary wide mt" data-k="save">${icon('check')} Save progress</button>`,
     onMount(el, api) {
       const q = (k) => el.querySelector(`[data-k="${k}"]`);
       const val = q('val'), range = q('range');
       const maxv = () => +(q('total') && q('total').value) || tot || Infinity;
-      const set = (v) => { v = Math.max(0, Math.min(maxv(), Math.round(+v || 0))); val.value = v; if (range) range.value = v; };
-      if (range) range.oninput = () => { val.value = range.value; };
-      val.oninput = () => { if (range) range.value = val.value; };
+      // show the estimate in the minutes box as the page changes
+      const est = () => { const m = q('min'); if (!m) return; const d = Math.round(+val.value || 0) - (+b.progress || 0); m.placeholder = d > 0 ? `about ${estimateMinutes(d)} min (estimated)` : 'e.g. 25'; };
+      const set = (v) => { v = Math.max(0, Math.min(maxv(), Math.round(+v || 0))); val.value = v; if (range) range.value = v; est(); };
+      if (range) range.oninput = () => { val.value = range.value; est(); };
+      val.oninput = () => { if (range) range.value = val.value; est(); };
       q('minus').onclick = () => set(+val.value - 1);
       q('plus').onclick = () => set(+val.value + 1);
       el.querySelectorAll('[data-add]').forEach((c) => { c.onclick = () => set(+val.value + +c.dataset.add); });

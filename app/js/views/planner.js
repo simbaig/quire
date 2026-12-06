@@ -3,6 +3,8 @@ import { S, today, ym, pad, pdate, addDays, dayMap, finishEvents, getBook, logPr
 import { icon, esc, coverHTML, stars, ring, pbar, fmtDate, fmtMin, money, plural, openSheet, confirmSheet, toast, confetti, MONTHS_LONG, monthShort, sum, emptyState, bookColor } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { pickBook, openProgress, statusTag, STATUS_ICON } from '../flows.js';
+import { vocabPage, allWords, dueWords } from './vocab.js';
+import { hlColor } from '../highlights.js';
 
 /* ================= challenges ================= */
 const PRESETS = [
@@ -183,6 +185,7 @@ function tools() {
     ['loans', 'bank', 'Library loans', loans.length ? `${loans.length} out` : 'None out'],
     ['series', 'layers', 'Series tracker', plural(series.size, 'series', 'series')],
     ['journal', 'quote', 'Quotes & notes', plural(notes, 'entry', 'entries')],
+    ['words', 'bookOpen', 'Vocabulary', allWords().length ? `${plural(allWords().length, 'word')}${dueWords().length ? ` · ${dueWords().length} to review` : ''}` : 'Words you look up'],
     ['log', 'history', 'Reading log', plural(S.sessions.length, 'session')],
   ];
   return `<div class="tools">${T.map(([k, ic, l, s], i) => `<a class="tool rise" style="--i:${5 + i}" href="${k.startsWith('#') ? k : `#/planner/${k}`}"><span class="tool-ic">${icon(ic)}</span><b>${l}</b><small class="muted">${s}</small></a>`).join('')}</div>`;
@@ -373,9 +376,10 @@ function journal() {
   const shown = items.filter((x) => jType === 'all' || x.type === jType);
   return `<div class="page">
     ${back('Quotes & notes', 'Your reading journal')}
-    <div class="seg rise" style="--i:1">${[['all', 'All'], ['quote', 'Quotes'], ['thought', 'Thoughts'], ['review', 'Reviews']].map(([k, l]) => `<button class="${jType === k ? 'on' : ''}" data-act="jType" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row gap-s wrap rise jn-tools" style="--i:1"><label class="btn sm" data-tip="The My Clippings.txt file from your Kindle">${icon('upload')} Import Kindle highlights<input type="file" accept=".txt,text/plain" hidden data-clippings></label></div>
+    <div class="seg rise mt-s" style="--i:1">${[['all', 'All'], ['quote', 'Quotes'], ['thought', 'Thoughts'], ['review', 'Reviews']].map(([k, l]) => `<button class="${jType === k ? 'on' : ''}" data-act="jType" data-v="${k}">${l}</button>`).join('')}</div>
     ${shown.length ? `<div class="masonry mt">${shown.map((n, i) => `<a href="#/book/${n.b.id}" class="jn ${n.type} rise" style="--i:${2 + Math.min(i, 14)};--c:${bookColor(n.b)}">
-      ${n.type === 'quote' ? `<span class="qmark">“</span><blockquote>${esc(n.text)}</blockquote>` : n.type === 'review' ? `<div class="eyebrow">Review</div><p>${esc(n.text.length > 320 ? `${n.text.slice(0, 320)}…` : n.text)}</p>` : `<p class="hand">${esc(n.text)}</p>`}
+      ${n.type === 'quote' ? `<span class="qmark">“</span><blockquote ${n.color ? `class="hl" style="--hl:${hlColor(n)}"` : ''}>${esc(n.text)}</blockquote>${n.note ? `<p class="jn-note">${esc(n.note)}</p>` : ''}` : n.type === 'review' ? `<div class="eyebrow">Review</div><p>${esc(n.text.length > 320 ? `${n.text.slice(0, 320)}…` : n.text)}</p>` : `<p class="hand">${esc(n.text)}</p>`}
       <footer>${coverHTML(n.b, 'xxs')}<span><b>${esc(n.b.title)}</b><small class="muted d-block">${n.page ? `p. ${esc(n.page)} · ` : ''}${fmtDate(n.date)}</small></span></footer>
     </a>`).join('')}</div>` : emptyState('quote', 'Your journal is empty', 'Save quotes and thoughts from any book page — they collect here.', '')}
   </div>`;
@@ -407,6 +411,7 @@ export default {
       case 'loans': return loans();
       case 'series': return series();
       case 'journal': return journal();
+      case 'words': return vocabPage(back);
       case 'log': return log();
       case 'challenges': return challenges(query.year || thisYear());
       default: return hub();

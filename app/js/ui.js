@@ -61,12 +61,17 @@ const P = {
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/>',
-  headphones: '<path d="M3 17v-5a9 9 0 0 1 18 0v5"/><path d="M21 18a2 2 0 0 1-2 2h-1.5v-6H21zM3 18a2 2 0 0 0 2 2h1.5v-6H3z"/>',
   folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pen: '<path d="M14 4l6 6L9 21H3v-6z"/>',
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
   file: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/>',
+  copy: '<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  skipBack: '<path d="M6 5v14"/><path d="M19 5.5v13a.8.8 0 0 1-1.2.7L8.5 12.7a.8.8 0 0 1 0-1.4l9.3-6.5a.8.8 0 0 1 1.2.7z" fill="currentColor" stroke="none"/>',
+  skipFwd: '<path d="M18 5v14"/><path d="M5 5.5v13a.8.8 0 0 0 1.2.7l9.3-6.5a.8.8 0 0 0 0-1.4L6.2 4.8A.8.8 0 0 0 5 5.5z" fill="currentColor" stroke="none"/>',
 };
 export const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
@@ -154,9 +159,12 @@ export function countUps(root) {
 const stack = [];
 export function openSheet({ title = '', body = '', cls = '', onMount, onClose } = {}) {
   const root = $('#sheet-root');
+  // opened from the keyboard: the keyboard goes back to that button afterwards
+  const opener = document.activeElement;
+  const back = opener && opener !== document.body && opener.matches && opener.matches(':focus-visible') ? opener : null;
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
-  wrap.innerHTML = `<div class="sheet-backdrop" data-close></div><section class="sheet ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title.replace(/<[^>]+>/g, ''))}"><div class="sheet-grab"><span></span></div>${title ? `<header class="sheet-head"><h3>${title}</h3><button class="icon-btn" data-close aria-label="Close">${icon('x')}</button></header>` : ''}<div class="sheet-body">${body}</div></section>`;
+  wrap.innerHTML = `<div class="sheet-backdrop" data-close></div><section class="sheet ${cls}" role="dialog" aria-modal="true" tabindex="-1" aria-label="${esc(title.replace(/<[^>]+>/g, ''))}"><div class="sheet-grab"><span></span></div>${title ? `<header class="sheet-head"><h3>${title}</h3><button class="icon-btn" data-close aria-label="Close">${icon('x')}</button></header>` : ''}<div class="sheet-body">${body}</div></section>`;
   root.appendChild(wrap);
   document.body.classList.add('sheet-open');
   requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('open')));
@@ -169,6 +177,7 @@ export function openSheet({ title = '', body = '', cls = '', onMount, onClose } 
     if (!stack.length) document.body.classList.remove('sheet-open');
     setTimeout(() => wrap.remove(), 380);
     onClose && onClose();
+    if (back && back.isConnected && !stack.length) back.focus({ preventScroll: true });
   }
   wrap.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
   // drag the grab handle down to dismiss
@@ -178,8 +187,19 @@ export function openSheet({ title = '', body = '', cls = '', onMount, onClose } 
   grab.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
   const end = () => { if (y0 == null) return; y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; if (dy > 90) close(); };
   grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+  // Tab and Shift+Tab stay inside the sheet
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = [...api.el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], at = document.activeElement;
+    if (e.shiftKey && (at === first || at === api.el)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  });
   stack.push(api);
   onMount && onMount(api.el, api);
+  // the sheet takes the keyboard, so Esc closes it wherever you were (even inside an ebook's page)
+  if (!wrap.contains(document.activeElement)) api.el.focus({ preventScroll: true });
   return api;
 }
 export const closeTopSheet = () => { const s = stack[stack.length - 1]; if (s) { s.close(); return true; } return false; };

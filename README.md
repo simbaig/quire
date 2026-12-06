@@ -1,6 +1,6 @@
 # Quire — your reading journal
 
-A calm, animated reading journal that runs in the browser and installs like an app on your phone or computer. No account, no server: everything is saved privately on the device.
+A calm, animated reading journal that runs in the browser and installs like an app on your phone or computer. No account needed: everything is saved privately on the device, and an optional account syncs it between your devices.
 
 ## Run it on your computer
 
@@ -40,18 +40,55 @@ or by dropping files anywhere on the page. Quire reads **EPUB, PDF, MOBI, AZW3/K
 (DRM-protected files can't be opened). Title, author and cover come from inside the file, or the file is
 attached to a matching book already in your library.
 
-The reader has pages or scrolling, a table of contents, a position slider, text size, font, line spacing
-and page colours (theme, paper, sepia, grey, night). It remembers where you stopped, moves the book to
-Reading, keeps the page count and progress up to date, and logs each reading session for your stats and
-streaks. Files are stored on the device; when you're signed in they're also saved to your account (up to
-50 MB each on the free plan) and download the first time you open the book elsewhere.
+The reader remembers where you stopped, moves the book to Reading, keeps the page count and progress up
+to date, and logs each reading session for your stats and streaks. Files are stored on the device; when
+you're signed in they're also saved to your account (up to 50 MB each on the free plan) and download the
+first time you open the book elsewhere.
 
-**Paperback, ebook and audiobook stay on the same page.** Your book's page count is the shared measure.
-The ebook's position is mapped onto it, using the publisher's print page numbers when the ebook has them,
-and otherwise only the main text (cover, contents and previews of other books don't count). If it's ever
-off, tap the page number in the reader and type the page you're on; each match makes it more exact. Add an
-audiobook's length on the book page, then "I listened" with the time it shows: your page moves there, the
-book page tells you where to start listening for your current page, and the ebook opens at the same spot.
+### In the reader
+
+- **Turning pages on a computer:** click the left or right side of the page (the middle shows or hides
+  the bars), scroll with a mouse wheel or trackpad (one notch or one swipe is one page), or use the
+  keyboard. A double-click on a word selects it without turning the page.
+- **Highlights and notes:** select text to highlight it in yellow, green, blue or pink, add a note, copy
+  it, look it up, search for it or read it aloud from there. Highlights land in the book's quotes, and
+  each one has **Open in book** to jump back to it.
+- **Look up:** words go to a dictionary, and names, places and anything else go to Wikipedia. Save a
+  word to your **vocabulary** (Planner → Words) and review it with flashcards; Home reminds you when
+  words are due.
+- **Search the book**, **bookmarks** (with a ribbon on the page), and **footnote pop-ups** that show the
+  note without leaving the page.
+- **Read aloud** with the browser's voices: the word being read is highlighted and the pages turn by
+  themselves. Choose the voice and speed, skip back or ahead, and set a sleep timer.
+- **Time left** in the chapter and the book, from your own reading pace. Chapter ticks on the position
+  slider. After a jump (contents, search, a link) a **Back** pill takes you to where you were, and a
+  jump never changes your saved page.
+- **Type and page:** font, text size, line spacing, margins, alignment, one or two columns, page colours
+  (theme, paper, sepia, grey, night), brightness, pages or scrolling, full screen, and for PDFs and
+  comics fit-to-page or fit-to-width plus a dark mode.
+- **Contents, highlights and bookmarks** in one side panel, and **Export notes** as Markdown.
+- **Kindle highlights:** Settings → Import Kindle highlights takes the `My Clippings.txt` file from your
+  Kindle and puts each highlight and note into the matching book's quotes, adding the books you don't
+  have yet.
+
+| Key | Does |
+|---|---|
+| → · Space · Page Down | Next page |
+| ← · Shift+Space · Page Up | Previous page |
+| [ · ] | Previous or next chapter |
+| T · N · B | Contents · Highlights and notes · Bookmark this page |
+| / · Ctrl+F | Search the book |
+| A · + · − | Type and page · Text size |
+| R · F · H | Read aloud or pause · Full screen · Hide the bars |
+| Esc · ? | Close the book · All shortcuts |
+
+**Your book and its ebook stay on the same page.** Your book's page count is the shared measure. The
+ebook's position is mapped onto it, using the publisher's print page numbers when the ebook has them, and
+otherwise only the main text (cover, contents and previews of other books don't count). If it's ever off,
+tap the page number in the reader and type the page you're on; each match makes it more exact.
+
+**Time read:** when you update pages without typing the minutes, Quire estimates them from your reading
+pace (about 1.5 minutes a page until it knows yours), so the daily goal and your stats keep counting.
 
 **Ebooks you don't want uploaded:** link a folder of ebooks on your computer (Chrome and Edge read them
 from the folder directly) or add a folder in other browsers (copied to that device only). Either way they're
@@ -74,9 +111,10 @@ The reader is built on [foliate-js](https://github.com/johnfactotum/foliate-js) 
 | Recap stories | Animated year and month recaps (books, pages, hours, top genre, moods, favourite read, busiest month, streaks, cover collage), saved or shared as a 1080×1920 image. From Stats, the Planner's monthly wrap-up, or Home in December and January |
 | Finish-by plans | Pick a finish date for a book and get a daily page (or minute) target. Today's progress shows on the book page and the Home reading card |
 | Shelves & challenges | Your own shelves (Comfort reads, Book club…) as Library filters. Challenges like "5 classics" or "3 books over 500 pages" fill in automatically as you finish books, with a celebration when one completes |
-| Ebooks | Upload and read EPUB, PDF, MOBI, AZW3, FB2, CBZ and TXT in the built-in reader, or read them from a folder on your computer; progress, position and sessions saved automatically |
-| Editions | Paperback, ebook and audiobook kept on the same page: print page numbers, main-text alignment, "match my page", and where to resume the audiobook |
+| Ebooks | Upload and read EPUB, PDF, MOBI, AZW3, FB2, CBZ and TXT in the built-in reader, or read them from a folder on your computer; click, scroll or key page turns, highlights in 4 colours with notes, look up, search, bookmarks, footnote pop-ups, read aloud with a sleep timer, time left, Markdown notes export; progress, position and sessions saved automatically |
+| Vocabulary | Words you looked up while reading, with the sentence they came from, and flashcards that bring them back when they're due |
+| Editions | Your book and its ebook kept on the same page: print page numbers, main-text alignment and "match my page" |
 | Accounts | Email and password sign-up; library and ebooks sync across devices through Supabase |
-| Settings | 5 brand themes (Nothing default, Spotify, Teenage Engineering, Gumroad, Windows 95), goals, budget, currency, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
+| Settings | 5 brand themes (Nothing default, Spotify, Teenage Engineering, Gumroad, Windows 95), goals, budget, currency, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, Kindle highlights import, sample library |
 
 Book search uses Open Library (free, no key). Google Books results are added when Google allows them. For reliable Google results, add a free API key in **Settings → Book search**.

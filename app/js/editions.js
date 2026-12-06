@@ -1,6 +1,6 @@
-// Quire — one book, three editions. Your book's page count is the shared measure: the ebook's position
-// and the audiobook's time are both mapped onto it, so reading a few pages on paper tells you where to
-// pick up the ebook or the audiobook, and the other way round.
+// Quire — your book and its ebook on the same page. Your book's page count is the shared measure: the
+// ebook's position is mapped onto it, so reading a few pages on paper tells you where to pick up the ebook,
+// and the other way round.
 //
 // Each mapping is a line through known points (edition fraction → page). It starts from where the main
 // text begins and ends; every time you say "here I'm on page N" a point is added and the line bends to
@@ -12,7 +12,7 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 /** The page count every edition maps onto (0 when unknown, or when the book itself is tracked in minutes). */
 export const sharedPages = (b) => (b.format === 'Audiobook' ? 0 : +b.pages || 0);
 
-function edition(b, ed) { return ed === 'ebook' ? b.ebook : b.audio; }
+function edition(b, ed) { return ed === 'ebook' ? b.ebook : null; }
 
 /** Known points [fraction, page], sorted, consistent (a later page never sits at an earlier spot). */
 function points(b, ed) {
@@ -35,7 +35,7 @@ function interp(pts, x, from, to) {
   return a[to] + ((x - a[from]) / span) * (c[to] - a[to]);
 }
 
-/** The page you're on at this spot in the ebook or audiobook (fraction 0–1). */
+/** The page you're on at this spot in the ebook (fraction 0–1). */
 export function pageAt(b, ed, frac) {
   const pages = sharedPages(b);
   if (!pages) return 0;
@@ -43,7 +43,7 @@ export function pageAt(b, ed, frac) {
   return p == null ? Math.round(frac * pages) : clampN(Math.round(p), 0, pages);
 }
 
-/** Where in the ebook or audiobook (fraction 0–1) a page of your book is. */
+/** Where in the ebook (fraction 0–1) a page of your book is. */
 export function fractionAt(b, ed, page) {
   const pages = sharedPages(b);
   if (!pages) return 0;
@@ -62,14 +62,6 @@ export function addMark(b, ed, frac, page) {
     .sort((x, y) => x[0] - y[0])
     .slice(-12);
 }
-
-/* ---------------- audiobook ---------------- */
-/** "3:42" from minutes. */
-export const fmtTime = (min) => { const m = Math.max(0, Math.round(+min || 0)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-/** "11 h 32 min" from minutes. */
-export const fmtLength = (min) => { const m = Math.round(+min || 0), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
-/** Where to start listening for the page you're on (minutes). */
-export const audioAt = (b) => (b.audio && b.audio.length ? Math.round(fractionAt(b, 'audio', +b.progress || 0) * b.audio.length) : 0);
 
 /* ---------------- the ebook's main text ---------------- */
 const FRONT = /^(cover|title( page)?|half[- ]title|copyright|contents|table of contents|dedication|epigraph|also by|praise|maps?|cast of characters|about this book|front ?matter)\b/i;

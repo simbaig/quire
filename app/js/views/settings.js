@@ -78,6 +78,7 @@ export default {
           <label class="btn">${icon('upload')} Restore backup<input type="file" accept=".json,application/json" hidden data-restore></label>
           <button class="btn" data-act="setCSV">${icon('download')} Export spreadsheet (CSV)</button>
           <label class="btn">${icon('upload')} Import Goodreads / StoryGraph CSV<input type="file" accept=".csv,text/csv" hidden data-import></label>
+          <label class="btn">${icon('quote')} Import Kindle highlights<input type="file" accept=".txt,text/plain" hidden data-clippings></label>
         </div>
         <div class="row gap-s wrap mt">
           ${hasSample ? `<button class="btn btn-ghost" data-act="rmSample">${icon('x')} Remove sample books</button>` : `<button class="btn btn-ghost" data-act="loadSample">${icon('library')} Load sample library</button>`}

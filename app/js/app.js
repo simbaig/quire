@@ -1,7 +1,8 @@
 // Quire — boot, router, navigation and global interactions.
-import { S, load, save, getBook, touch, touchSettings } from './store.js';
+import { S, load, save, getBook, touch, touchSettings, backfillMinutes } from './store.js';
 import { initSync, onSync, setNewPassword } from './sync.js';
 import { importEbooks } from './ebook.js';
+import { importClippings } from './clippings.js';
 import { promptName, addToList } from './flows.js';
 import { isEbookName, FORMAT_LIST } from './files.js';
 import readerView from './views/reader.js';
@@ -52,6 +53,8 @@ function render(mode = 'static') {
   for (const [re, v, t] of ROUTES) { const x = path.match(re); if (x) { m = x; view = v; tab = t; break; } }
   if (!m) m = [''];
   const ctx = { params: m.slice(1), query, path };
+  // a view with something open (the book you're reading) takes a quiet refresh in place instead of starting over
+  if (mode === 'static' && current && current.view === view && current.ctx.path === path && view.refresh && view.refresh(ctx) !== false) return;
   if (current && current.view.unmount) current.view.unmount();
   current = { view, ctx, tab };
   app.route = ctx;
@@ -200,6 +203,13 @@ document.addEventListener('change', (e) => {
     if (files.length) { closeAllSheets(); addEbookFiles(files, el.dataset.attach ? { attachTo: getBook(el.dataset.attach) } : {}); }
     return;
   }
+  // "Import Kindle highlights": the My Clippings.txt file from a Kindle
+  if (el.matches && el.matches('input[type="file"][data-clippings]')) {
+    const f = el.files[0];
+    el.value = '';
+    if (f) importClippings(f);
+    return;
+  }
   // "Add a folder" where a live folder link isn't possible (Firefox, phones): copy its ebooks to this device only
   if (el.matches && el.matches('input[type="file"][data-ebook-folder]')) {
     const files = [...el.files].filter((f) => isEbookName(f.name));
@@ -285,6 +295,8 @@ app.addEbookFiles = addEbookFiles;
 /* ---------------- boot ---------------- */
 (async function boot() {
   await load();
+  // once per device: page updates logged with no minutes get estimated ones, so time read counts
+  try { if (!localStorage.getItem('quire-minutes-v1')) { backfillMinutes(); localStorage.setItem('quire-minutes-v1', '1'); } } catch (e) { /* storage blocked */ }
   app.applyTheme();
   renderNav();
   initBackground();

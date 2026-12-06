@@ -5,7 +5,8 @@ import { app, defineActions } from '../core.js';
 import { openProgress, celebrateFinish, changeCover, openPlan, planLine, promptName, addToList } from '../flows.js';
 import { ACCEPT, getFile, deleteFile } from '../files.js';
 import { ebookLine } from './reader.js';
-import { sharedPages, audioAt, fmtTime, fmtLength, pageAt, addMark } from '../editions.js';
+import { sharedPages } from '../editions.js';
+import { hlColor, exportNotes, editNote } from '../highlights.js';
 import { cloudState, removeEbook } from '../sync.js';
 
 const bookOf = (el) => { const w = el.closest('[data-book]'); return w ? getBook(w.dataset.book) : null; };
@@ -23,7 +24,7 @@ function ebookWhere(b) {
   return e.cloud ? 'Saved to your account' : e.tooBig ? 'Over 50 MB, so it stays on this device' : 'Uploading to your account…';
 }
 
-/** Paperback, ebook and audiobook in one place, kept on the same page. */
+/** Your book and its ebook in one place, kept on the same page. */
 function editionsCard(b) {
   // a book tracked in minutes has no page count to share: just the ebook, if any
   if (isAudio(b)) {
@@ -43,21 +44,13 @@ function editionsCard(b) {
     : `<div class="ed-row off"><span class="ed-ic">${icon('bookOpen')}</span>
         <div class="grow"><b>Ebook</b><div class="muted sm">Add the file to read it here, at your page</div></div>
         <label class="btn sm">${icon('upload')} Add file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label></div>`;
-  const audioRow = b.audio && b.audio.length
-    ? `<div class="ed-row"><span class="ed-ic">${icon('headphones')}</span>
-        <div class="grow"><b>Audiobook <span class="muted">· ${fmtLength(b.audio.length)}</span></b><div class="muted sm">${pages ? `Listen from <b class="ed-time">${fmtTime(audioAt(b))}</b> for page ${prog}` : 'Add the page count to line it up'}</div></div>
-        <div class="row gap-s"><button class="btn sm" data-act="bkAudioUpdate">${icon('headphones')} I listened</button><button class="icon-btn sm" data-act="bkAudioMenu" aria-label="Audiobook options">${icon('more')}</button></div></div>`
-    : `<div class="ed-row off"><span class="ed-ic">${icon('headphones')}</span>
-        <div class="grow"><b>Audiobook</b><div class="muted sm">Add its length to see where to listen from</div></div>
-        <button class="btn sm" data-act="bkAudioEdit">${icon('plus')} Add</button></div>`;
   return `<section class="card editions rise" style="--i:2">
-    <div class="card-h"><h3>${icon('layers')} Paperback, ebook & audiobook</h3><span class="muted xs">kept on the same page</span></div>
+    <div class="card-h"><h3>${icon('layers')} ${b.format === 'eBook' ? 'Pages & ebook' : `${esc(b.format)} & ebook`}</h3><span class="muted xs">kept on the same page</span></div>
     <div class="ed-list">
       <div class="ed-row"><span class="ed-ic">${icon('bookmark')}</span>
         <div class="grow"><b>${esc(main)}</b><div class="muted sm">${pages ? `Page ${prog} of ${pages}` : 'Add the page count (in Details) to keep the editions in step'}</div></div>
         <button class="btn sm" data-act="bkProgress">${icon('bookmark')} Update</button></div>
       ${ebookRow}
-      ${audioRow}
     </div>
   </section>`;
 }
@@ -189,13 +182,13 @@ export default {
     </div>
 
     <section class="card rise" style="--i:5">
-      <div class="card-h"><h3>${icon('quote')} Quotes & thoughts</h3><span class="muted sm">${plural(quotes.length, 'entry', 'entries')}</span></div>
+      <div class="card-h"><h3>${icon('quote')} Quotes & thoughts</h3><span class="row gap-s"><span class="muted sm">${plural(quotes.length, 'entry', 'entries')}</span>${quotes.length || (b.words || []).length ? `<button class="btn sm btn-ghost" data-act="bkExportNotes" data-tip="Copy or download as Markdown">${icon('download')} Export</button>` : ''}</span></div>
       <div class="note-add">
         <div class="seg sm" data-notetype><button class="on" data-act="bkNoteType" data-v="quote">Quote</button><button data-act="bkNoteType" data-v="thought">Thought</button></div>
         <textarea class="input" rows="2" data-note placeholder="Type a line you loved…"></textarea>
         <div class="row gap-s"><input class="input pg-in" type="number" inputmode="numeric" data-notepage placeholder="${audio ? 'min' : 'page'}" aria-label="Page"><button class="btn btn-primary" data-act="bkAddNote">${icon('plus')} Save</button></div>
       </div>
-      <div class="notes">${quotes.map((n) => `<figure class="note ${n.type}"><button class="x" data-act="bkDelNote" data-id="${n.id}" aria-label="Delete">${icon('x')}</button>${n.type === 'quote' ? `<blockquote>${esc(n.text)}</blockquote>` : `<p class="hand">${esc(n.text)}</p>`}<figcaption>${n.page ? `${audio ? 'min' : 'p.'} ${esc(n.page)} · ` : ''}${fmtDate(n.date)}</figcaption></figure>`).join('')}</div>
+      <div class="notes">${quotes.map((n) => `<figure class="note ${n.type}${n.color ? ' hl' : ''}" ${n.color ? `style="--hl:${hlColor(n)}"` : ''}><button class="x" data-act="bkDelNote" data-id="${n.id}" aria-label="Delete">${icon('x')}</button>${n.type === 'quote' ? `<blockquote>${esc(n.text)}</blockquote>` : `<p class="hand">${esc(n.text)}</p>`}${n.note ? `<p class="note-thought">${esc(n.note)}</p>` : ''}<figcaption>${n.page ? `${audio ? 'min' : 'p.'} ${esc(n.page)} · ` : ''}${fmtDate(n.date)}${n.chapter ? ` · ${esc(n.chapter)}` : ''}${n.kindle ? ' · Kindle' : ''}${n.cfi ? `<span class="note-acts">${b.ebook ? `<button class="link-sm" data-act="bkReadAt" data-id="${n.id}">Open in book</button>` : ''}<button class="link-sm" data-act="bkNoteEdit" data-id="${n.id}">${n.note ? 'Edit note' : 'Add note'}</button></span>` : ''}</figcaption></figure>`).join('')}</div>
     </section>
 
     <div class="b-grid">
@@ -331,6 +324,14 @@ defineActions({
     b.notes.push({ id: uid(), type: box.querySelector('[data-notetype] .on').dataset.v, text, page: box.querySelector('[data-notepage]').value, date: today() });
     touch(b); toast('Saved to your journal', 'quote'); app.refresh();
   },
+  bkExportNotes(el) { const b = bookOf(el); if (b) exportNotes(b); },
+  bkReadAt(el) {
+    const b = bookOf(el), n = b && (b.notes || []).find((x) => x.id === el.dataset.id);
+    if (!n || !n.cfi) return;
+    try { sessionStorage.setItem('quire-goto', JSON.stringify({ id: b.id, cfi: n.cfi })); } catch (e) { /* private mode */ }
+    app.go(`#/read/${b.id}`);
+  },
+  bkNoteEdit(el) { const b = bookOf(el), n = b && (b.notes || []).find((x) => x.id === el.dataset.id); if (n) editNote(b, n, () => app.refresh()); },
   bkDelNote(el) { const b = bookOf(el); b.notes = b.notes.filter((n) => n.id !== el.dataset.id); touch(b); app.refresh(); },
   bkAddChar(el) {
     const b = bookOf(el), card = el.closest('.card');
@@ -350,73 +351,6 @@ defineActions({
     if (b && !b.genres.includes(g)) { b.genres.push(g); touch(b); }
     app.refresh();
   },
-  /* ---------- the audiobook edition ---------- */
-  bkAudioEdit(el) {
-    const b = getBook(el.dataset.id) || bookOf(el);
-    const len = (b.audio && b.audio.length) || 0;
-    openSheet({
-      title: len ? 'Audiobook length' : 'Add the audiobook', cls: 'small',
-      body: `<p class="muted sm">How long is the audiobook? It's on the audiobook's page in your app or store (for example 11 h 32 min).</p>
-        <div class="form-grid mt-s"><label class="field">Hours<input class="input" type="number" inputmode="numeric" min="0" data-k="h" value="${len ? Math.floor(len / 60) : ''}" placeholder="11"></label>
-        <label class="field">Minutes<input class="input" type="number" inputmode="numeric" min="0" max="59" data-k="m" value="${len ? len % 60 : ''}" placeholder="32"></label></div>
-        <div class="row gap end mt"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-k="ok">Save</button></div>`,
-      onMount(sheet, api) {
-        const q = (k) => sheet.querySelector(`[data-k="${k}"]`);
-        setTimeout(() => q('h').focus(), 320);
-        q('ok').onclick = () => {
-          const mins = Math.max(0, Math.round(+q('h').value || 0)) * 60 + Math.max(0, Math.round(+q('m').value || 0));
-          if (!mins) { q('h').focus(); return; }
-          b.audio = { ...(b.audio || { marks: [], at: 0 }), length: mins };
-          touch(b); api.close(); toast('Audiobook added: it follows your page now', 'headphones'); app.refresh();
-        };
-      },
-    });
-  },
-  bkAudioUpdate(el) {
-    const b = getBook(el.dataset.id) || bookOf(el);
-    if (!b || !b.audio || !b.audio.length) return;
-    const pages = sharedPages(b), len = b.audio.length;
-    const start = audioAt(b);
-    const what = /paperback|hardcover/i.test(b.format) ? `your ${b.format.toLowerCase()}` : 'your book';
-    openSheet({
-      title: 'Where are you in the audiobook?', cls: 'small',
-      body: `<p class="muted sm">Type the time the audiobook shows. Quire moves your page there, and the ebook opens at the same spot.</p>
-        <div class="form-grid mt-s"><label class="field">Hours<input class="input" type="number" inputmode="numeric" min="0" data-k="h" value="${Math.floor(start / 60)}"></label>
-        <label class="field">Minutes<input class="input" type="number" inputmode="numeric" min="0" max="59" data-k="m" value="${start % 60}"></label></div>
-        <p class="sm mt-s" data-k="say"></p>
-        <label class="field mt-s">Page in ${what} at this point <span class="opt">optional, lines the audiobook up exactly</span><input class="input" type="number" inputmode="numeric" min="0" max="${pages}" data-k="p" placeholder=""></label>
-        <div class="row gap end mt"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-k="ok">${icon('check')} Save</button></div>`,
-      onMount(sheet, api) {
-        const q = (k) => sheet.querySelector(`[data-k="${k}"]`);
-        const mins = () => Math.min(len, Math.max(0, Math.round(+q('h').value || 0) * 60 + Math.round(+q('m').value || 0)));
-        const show = () => { const p = pageAt(b, 'audio', mins() / len); q('say').innerHTML = pages ? `That's about <b>page ${p}</b> of ${pages}.` : ''; q('p').placeholder = pages ? String(p) : ''; };
-        q('h').oninput = show; q('m').oninput = show; show();
-        q('ok').onclick = () => {
-          const m = mins(), f = m / len;
-          let page = pageAt(b, 'audio', f);
-          if (q('p').value !== '' && pages) { page = Math.max(0, Math.min(pages, Math.round(+q('p').value))); addMark(b, 'audio', f, page); }
-          const listened = Math.max(0, m - (+b.audio.at || 0));
-          b.audio.at = m;
-          const r = pages ? logProgress(b, page, { minutes: listened }) : { done: false, delta: 0 };
-          touch(b); api.close();
-          if (r.done) celebrateFinish(b);
-          else { toast(pages ? `Page ${page}${r.delta > 0 ? ` (+${plural(r.delta, 'page')})` : ''}` : 'Saved', 'headphones'); app.refresh(); }
-        };
-      },
-    });
-  },
-  bkAudioMenu(el) {
-    const b = bookOf(el);
-    openSheet({
-      cls: 'small menu',
-      body: `<div class="menu-list" data-book="${b.id}">
-        <button class="menu-i" data-act="bkAudioUpdate" data-close>${icon('headphones')} Update where I am</button>
-        <button class="menu-i" data-act="bkAudioEdit" data-close>${icon('edit')} Change the length</button>
-        <button class="menu-i danger-t" data-act="bkAudioRemove" data-close>${icon('trash')} Remove the audiobook</button>
-      </div>`,
-    });
-  },
-  bkAudioRemove(el) { const b = bookOf(el); delete b.audio; touch(b); toast('Audiobook removed', 'trash'); app.refresh(); },
   bkEbookLocal(el) {
     const b = bookOf(el);
     b.ebook.local = !b.ebook.local;

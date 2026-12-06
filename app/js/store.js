@@ -67,7 +67,7 @@ export function bookDefaults() {
   return {
     id: uid(), title: '', author: '', cover: '', coverAlt: '', color: '', pages: 0, progress: 0,
     format: 'Paperback', status: 'tbr', genres: [], tags: [], moods: [], pace: '',
-    rating: 0, spice: 0, favorite: false, review: '', notes: [], characters: [],
+    rating: 0, spice: 0, favorite: false, review: '', notes: [], characters: [], bookmarks: [], words: [],
     series: '', seriesNo: '', seriesTotal: '', source: '', price: '', priority: 2, link: '',
     owned: false, purchased: '', dueDate: '', recommendedBy: '', cw: '',
     start: '', finish: '', dnfReason: '', history: [], plannedMonth: '', target: '',
@@ -200,9 +200,12 @@ export function logProgress(b, value, { minutes = 0, mood = '', note = '', date 
   if (['tbr', 'wishlist', 'paused'].includes(b.status)) { b.status = 'reading'; b.start = b.start || date; }
   if (b.status === 'reading' && !b.start) b.start = date;
   const audio = isAudio(b);
-  const mins = Math.max(0, Math.round(+minutes || 0)) || (audio ? Math.max(0, delta) : 0);
+  // no minutes typed in: estimate them from your pace, so time read (and the daily goal) still counts
+  const typed = Math.max(0, Math.round(+minutes || 0));
+  const est = !typed && !audio && delta > 0 ? estimateMinutes(delta) : 0;
+  const mins = typed || est || (audio ? Math.max(0, delta) : 0);
   if (delta > 0 || mins > 0 || note || mood) {
-    addSession({ bookId: b.id, date, minutes: mins, pages: audio ? 0 : Math.max(0, delta), from, to: v, mood, note, audio });
+    addSession({ bookId: b.id, date, minutes: mins, pages: audio ? 0 : Math.max(0, delta), from, to: v, mood, note, audio, ...(est ? { estimated: true } : {}) });
   }
   touch(b);
   return { done: !!tot && v >= tot && b.status !== 'finished', delta };
@@ -241,11 +244,26 @@ export function streaks() {
 }
 
 /** Pages per hour from timed sessions (0 when not enough data). */
+/** Your reading pace in pages an hour, from sessions where the time was really measured (0 = not known yet). */
 export function speed() {
   let p = 0, m = 0;
-  for (const s of S.sessions) if (s.minutes > 0 && s.pages > 0) { p += s.pages; m += s.minutes; }
+  for (const s of S.sessions) if (s.minutes > 0 && s.pages > 0 && !s.estimated) { p += s.pages; m += s.minutes; }
   return m >= 15 ? p / (m / 60) : 0;
 }
+/** Page updates logged before minutes were estimated: give them estimated minutes once. Returns how many. */
+export function backfillMinutes() {
+  let n = 0;
+  for (const x of S.sessions) {
+    if (x.audio || x.ebook || !(+x.pages > 0) || +x.minutes > 0) continue;
+    x.minutes = estimateMinutes(+x.pages); x.estimated = true; n++;
+  }
+  if (n) save();
+  return n;
+}
+/** A typical pace until Quire knows yours: 40 pages an hour, about 1.5 minutes a page. */
+export const DEFAULT_PAGES_PER_HOUR = 40;
+/** How long reading this many pages probably took, from your pace. Capped at 3 hours: a big catch-up update isn't one sitting. */
+export const estimateMinutes = (pages) => (pages > 0 ? Math.min(180, Math.max(1, Math.round((pages * 60) / (speed() || DEFAULT_PAGES_PER_HOUR)))) : 0);
 /** Minutes left for a book. est = true when using the default speed. */
 export function timeLeft(b) {
   const left = Math.max(0, total(b) - (+b.progress || 0));
