@@ -1,8 +1,8 @@
 // Quire service worker — offline app shell (with the ebook reader; the PDF engine is cached on first use), cached fonts and book covers.
-const VERSION = 'quire-v12';
+const VERSION = 'quire-v13';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/flows.js', 'js/sample.js', 'js/sync.js', 'js/recs.js', 'js/config.js', 'js/files.js', 'js/ebook.js',
+  'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/flows.js', 'js/sample.js', 'js/sync.js', 'js/recs.js', 'js/config.js', 'js/files.js', 'js/ebook.js', 'js/editions.js',
   'js/views/home.js', 'js/views/library.js', 'js/views/book.js', 'js/views/add.js', 'js/views/planner.js', 'js/views/stats.js', 'js/views/settings.js', 'js/views/next.js', 'js/views/wrapped.js', 'js/views/reader.js', 'js/views/account.js',
   'vendor/supabase/supabase.js',
   'vendor/foliate-js/view.js', 'vendor/foliate-js/epubcfi.js', 'vendor/foliate-js/progress.js', 'vendor/foliate-js/overlayer.js', 'vendor/foliate-js/text-walker.js',

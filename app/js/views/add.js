@@ -1,8 +1,9 @@
 // Add — search Google Books + Open Library, scan an ISBN barcode, or add by hand.
 import { S, findDuplicate } from '../store.js';
-import { ACCEPT, FORMAT_LIST } from '../files.js';
-import { icon, esc, coverHTML, openSheet, toast } from '../ui.js';
-import { defineActions } from '../core.js';
+import { ACCEPT, FORMAT_LIST, canLinkFolder, pickFolder, getFolder, unlinkFolder, folderAccess } from '../files.js';
+import { scanFolder } from '../ebook.js';
+import { icon, esc, coverHTML, openSheet, toast, confirmSheet, plural } from '../ui.js';
+import { app, defineActions } from '../core.js';
 import { searchBooks } from '../api.js';
 import { addFromResult, manualAdd } from '../flows.js';
 
@@ -56,9 +57,13 @@ export default {
       </div>
       <section class="upload-card rise" style="--i:1">
         <span class="upload-ic">${icon('bookOpen')}</span>
-        <div class="grow"><b>Read your own ebooks here</b><div class="muted sm">Upload ${FORMAT_LIST} files, or drop them anywhere on this page.</div></div>
-        <label class="btn btn-primary">${icon('upload')} Upload ebooks<input type="file" accept="${ACCEPT}" multiple data-ebook-input hidden></label>
+        <div class="grow"><b>Read your own ebooks here</b><div class="muted sm">Upload ${FORMAT_LIST} files, drop them anywhere on this page, or use a folder of ebooks on this ${canLinkFolder() ? 'computer: they’re read from there and never uploaded' : 'device: they’re copied to this device only, never uploaded'}.</div></div>
+        <div class="row gap-s wrap">
+          <label class="btn btn-primary">${icon('upload')} Upload ebooks<input type="file" accept="${ACCEPT}" multiple data-ebook-input hidden></label>
+          ${canLinkFolder() ? `<button class="btn" data-act="folderLink">${icon('folder')} Link a folder</button>` : `<label class="btn">${icon('folder')} Add a folder<input type="file" webkitdirectory multiple data-ebook-folder hidden></label>`}
+        </div>
       </section>
+      <div class="folder-bar rise" data-folder-bar hidden></div>
       <div class="chips scroll rise ideas" style="--i:2" ${lastQ ? 'hidden' : ''}>${IDEAS.map((x) => `<button class="chip" data-act="addIdea">${esc(x)}</button>`).join('')}</div>
       <div class="results" data-results>${resultsHTML()}</div>
       <div class="add-alt rise" style="--i:3">
@@ -69,6 +74,14 @@ export default {
     </div>`;
   },
   mount(root) {
+    // the linked folder, if any
+    getFolder().then((dir) => {
+      const bar = root.querySelector('[data-folder-bar]');
+      if (!dir || !bar) return;
+      const n = S.books.filter((b) => b.ebook && b.ebook.source === 'folder').length;
+      bar.innerHTML = `${icon('folder')}<span class="grow"><b>${esc(dir.name)}</b> <span class="muted sm">· ${plural(n, 'ebook')} read from this folder, never uploaded</span></span><button class="btn sm" data-act="folderScan">${icon('repeat')} Check for new books</button><button class="btn sm btn-ghost" data-act="folderUnlink">Unlink</button>`;
+      bar.hidden = false;
+    });
     const qi = root.querySelector('[data-addq]'), box = root.querySelector('[data-results]');
     let t;
     qi.addEventListener('input', () => {
@@ -83,7 +96,32 @@ export default {
 
 function stopStream(v) { const s = v && v.srcObject; if (s) s.getTracks().forEach((x) => x.stop()); }
 
+/* ---------------- a linked folder of ebooks ---------------- */
+async function addFromFolder(dir) {
+  toast(`Reading your ${esc(dir.name)} folder…`, 'folder', 2500);
+  const r = await scanFolder(dir);
+  const n = r.added.length + r.attached.length;
+  if (r.failed.length) toast(esc(`${r.failed[0].name} ${r.failed[0].why}${r.failed.length > 1 ? ` (and ${r.failed.length - 1} more)` : ''}`), 'alert', 6000);
+  if (n) { toast(`${plural(n, 'ebook')} from ${esc(dir.name)}${r.attached.length ? `, ${r.attached.length} matched to books you track` : ''}`, 'check', 4000); app.go('#/library'); }
+  else { toast(r.total ? `No new ebooks in ${esc(dir.name)}` : `No ebooks found in ${esc(dir.name)}`, 'folder', 3000); app.refresh(); }
+}
+
 defineActions({
+  async folderLink() {
+    let dir;
+    try { dir = await pickFolder(); } catch (e) { return; } // cancelled
+    await addFromFolder(dir);
+  },
+  async folderScan() {
+    const dir = await getFolder();
+    if (!dir) return;
+    if (!(await folderAccess(dir, true))) { toast('Quire needs permission to read the folder', 'alert'); return; }
+    await addFromFolder(dir);
+  },
+  async folderUnlink() {
+    if (!(await confirmSheet({ title: 'Unlink the folder?', text: 'Your books stay in the library. Their ebooks open again once you link the folder again.', ok: 'Unlink' }))) return;
+    await unlinkFolder(); toast('Folder unlinked', 'check'); app.refresh();
+  },
   addPick(el) { const r = results[+el.dataset.i]; if (r) addFromResult(r, preset); },
   addManual() { manualAdd(preset, { title: lastQ }); },
   addIdea(el) {

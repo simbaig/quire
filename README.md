@@ -46,6 +46,18 @@ Reading, keeps the page count and progress up to date, and logs each reading ses
 streaks. Files are stored on the device; when you're signed in they're also saved to your account (up to
 50 MB each on the free plan) and download the first time you open the book elsewhere.
 
+**Paperback, ebook and audiobook stay on the same page.** Your book's page count is the shared measure.
+The ebook's position is mapped onto it, using the publisher's print page numbers when the ebook has them,
+and otherwise only the main text (cover, contents and previews of other books don't count). If it's ever
+off, tap the page number in the reader and type the page you're on; each match makes it more exact. Add an
+audiobook's length on the book page, then "I listened" with the time it shows: your page moves there, the
+book page tells you where to start listening for your current page, and the ebook opens at the same spot.
+
+**Ebooks you don't want uploaded:** link a folder of ebooks on your computer (Chrome and Edge read them
+from the folder directly) or add a folder in other browsers (copied to that device only). Either way they're
+never uploaded. Single ebooks can be kept on one device from their menu, and saving uploaded ebooks to your
+account can be switched off on the Account page.
+
 The reader is built on [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT), vendored in
 `app/vendor/foliate-js`.
 
@@ -62,7 +74,8 @@ The reader is built on [foliate-js](https://github.com/johnfactotum/foliate-js) 
 | Recap stories | Animated year and month recaps (books, pages, hours, top genre, moods, favourite read, busiest month, streaks, cover collage), saved or shared as a 1080×1920 image. From Stats, the Planner's monthly wrap-up, or Home in December and January |
 | Finish-by plans | Pick a finish date for a book and get a daily page (or minute) target. Today's progress shows on the book page and the Home reading card |
 | Shelves & challenges | Your own shelves (Comfort reads, Book club…) as Library filters. Challenges like "5 classics" or "3 books over 500 pages" fill in automatically as you finish books, with a celebration when one completes |
-| Ebooks | Upload and read EPUB, PDF, MOBI, AZW3, FB2, CBZ and TXT in the built-in reader, with progress, position and sessions saved automatically |
+| Ebooks | Upload and read EPUB, PDF, MOBI, AZW3, FB2, CBZ and TXT in the built-in reader, or read them from a folder on your computer; progress, position and sessions saved automatically |
+| Editions | Paperback, ebook and audiobook kept on the same page: print page numbers, main-text alignment, "match my page", and where to resume the audiobook |
 | Accounts | Email and password sign-up; library and ebooks sync across devices through Supabase |
 | Settings | 5 brand themes (Nothing default, Spotify, Teenage Engineering, Gumroad, Windows 95), goals, budget, currency, motion toggle, JSON backup/restore, CSV export, Goodreads & StoryGraph CSV import, sample library |
 

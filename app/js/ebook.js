@@ -1,7 +1,7 @@
 // Quire — ebooks: open any supported file with foliate-js, read its details, add it to the library.
-import { addBook, findDuplicate, touch, normKey } from './store.js';
+import { S, addBook, findDuplicate, touch, normKey } from './store.js';
 import { searchBooks } from './api.js';
-import { putFile, formatOf, isEbookName, keepFiles } from './files.js';
+import { putFile, formatOf, isEbookName, keepFiles, listFolder } from './files.js';
 
 const FOLIATE = new URL('../vendor/foliate-js/view.js', import.meta.url).href;
 let foliate = null;
@@ -125,9 +125,11 @@ async function lookupPages(b) {
 
 /**
  * Add ebook files to the library. Each file becomes a book, or is attached to the book given
- * (or to a matching title already in the library). Returns { added, attached, failed }.
+ * (or to a matching title already in the library).
+ * folderName: the files come from a linked folder (each with .quirePath): read live from there, never copied or uploaded.
+ * local: copy the files into this device only, never uploaded.
  */
-export async function importEbooks(files, { attachTo = null, onStep } = {}) {
+export async function importEbooks(files, { attachTo = null, onStep, folderName = '', local = false } = {}) {
   const res = { added: [], attached: [], failed: [] };
   await keepFiles();
   for (const file of [...files]) {
@@ -149,11 +151,25 @@ export async function importEbooks(files, { attachTo = null, onStep } = {}) {
       res.added.push(b);
       if (!d.fixed && !d.pages) lookupPages(b);
     }
-    b.ebook = { name: file.name, size: file.size, fmt, fixed: d.fixed, added: Date.now(), cloud: false, cfi: '', fraction: 0 };
-    try { await putFile(b.id, file); }
-    catch (e) { res.failed.push({ name: file.name, why: 'there is not enough storage space on this device' }); delete b.ebook; touch(b); continue; }
+    b.ebook = { name: file.name, size: file.size, fmt, fixed: d.fixed, added: Date.now(), cloud: false, cfi: '', fraction: 0,
+      ...(folderName ? { source: 'folder', folder: folderName, path: file.quirePath || file.name, local: true } : local ? { local: true } : {}) };
+    if (!folderName) {
+      try { await putFile(b.id, file); }
+      catch (e) { res.failed.push({ name: file.name, why: 'there is not enough storage space on this device' }); delete b.ebook; touch(b); continue; }
+    }
     touch(b);
     if (hooks.afterAdd) hooks.afterAdd(b, file);
   }
   return res;
+}
+
+/** Add the ebooks in a linked folder that aren't in the library yet (read live from the folder, never uploaded). */
+export async function scanFolder(dir, onStep) {
+  const found = await listFolder(dir);
+  const linked = new Set(S.books.filter((b) => b.ebook && b.ebook.source === 'folder').map((b) => b.ebook.path));
+  const fresh = found.filter((x) => !linked.has(x.path));
+  const files = [];
+  for (const x of fresh) { const file = await x.handle.getFile(); file.quirePath = x.path; files.push(file); }
+  const r = await importEbooks(files, { folderName: dir.name, onStep });
+  return { ...r, total: found.length, known: found.length - fresh.length };
 }

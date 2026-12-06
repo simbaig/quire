@@ -1,10 +1,11 @@
 // Book page — 3D book, status, progress, rating/spice/moods, review, quotes, characters, details, sessions.
-import { S, touchSettings, STATUSES, MOODS, PACES, getBook, setStatus, readAgain, deleteBook, deleteSession, total, isAudio, pct, timeLeft, daysBetween, today, ym, uid, touch, statusLabel, planFor, createShelf, toggleShelf } from '../store.js';
+import { S, touchSettings, STATUSES, MOODS, PACES, getBook, logProgress, setStatus, readAgain, deleteBook, deleteSession, total, isAudio, pct, timeLeft, daysBetween, today, ym, uid, touch, statusLabel, planFor, createShelf, toggleShelf } from '../store.js';
 import { icon, esc, coverHTML, stars, spice, ring, fmtDate, fmtMin, bookColor, plural, confirmSheet, toast, openSheet, burst, sum, money, emptyState } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { openProgress, celebrateFinish, changeCover, openPlan, planLine, promptName, addToList } from '../flows.js';
 import { ACCEPT, getFile, deleteFile } from '../files.js';
 import { ebookLine } from './reader.js';
+import { sharedPages, audioAt, fmtTime, fmtLength, pageAt, addMark } from '../editions.js';
 import { cloudState, removeEbook } from '../sync.js';
 
 const bookOf = (el) => { const w = el.closest('[data-book]'); return w ? getBook(w.dataset.book) : null; };
@@ -12,14 +13,52 @@ const opt = (list, cur) => [...new Set([...list, cur].filter(Boolean))].map((x) 
 /** The last option of a list menu: pick it to add a new entry (handled in app.js). */
 export const otherOpt = '<option value="__new">Other…</option>';
 
-function ebookCard(b) {
-  if (!b.ebook) return '';
-  const cs = cloudState();
-  const where = !cs.signedIn ? 'On this device' : b.ebook.cloud ? 'Saved to your account' : b.ebook.tooBig ? 'Over 50 MB, so it stays on this device' : 'Uploading to your account…';
-  return `<section class="card ebook-card rise" style="--i:2">
-    <span class="upload-ic">${icon('bookOpen')}</span>
-    <div class="grow"><b>${esc(b.ebook.fmt || 'eBook')} ebook</b><div class="muted sm">${ebookLine(b)}<br>${where}</div></div>
-    <div class="row gap-s"><a class="btn btn-primary" href="#/read/${b.id}">${icon('bookOpen')} ${b.ebook.fraction > 0.001 ? 'Continue reading' : 'Start reading'}</a><button class="icon-btn" data-act="bkEbookMenu" aria-label="Ebook file options">${icon('more')}</button></div>
+/** Where the ebook file lives, in a few words. */
+function ebookWhere(b) {
+  const e = b.ebook, cs = cloudState();
+  if (e.source === 'folder') return `In your ${esc(e.folder || 'ebooks')} folder on this computer`;
+  if (e.local) return 'On this device only';
+  if (!cs.signedIn) return 'On this device';
+  if (S.settings.uploadEbooks === false) return 'On this device (saving ebooks to your account is off)';
+  return e.cloud ? 'Saved to your account' : e.tooBig ? 'Over 50 MB, so it stays on this device' : 'Uploading to your account…';
+}
+
+/** Paperback, ebook and audiobook in one place, kept on the same page. */
+function editionsCard(b) {
+  // a book tracked in minutes has no page count to share: just the ebook, if any
+  if (isAudio(b)) {
+    if (!b.ebook) return '';
+    return `<section class="card ebook-card rise" style="--i:2">
+      <span class="upload-ic">${icon('bookOpen')}</span>
+      <div class="grow"><b>${esc(b.ebook.fmt || 'eBook')} ebook</b><div class="muted sm">${ebookLine(b)}<br>${ebookWhere(b)}</div></div>
+      <div class="row gap-s"><a class="btn btn-primary" href="#/read/${b.id}">${icon('bookOpen')} Read</a><button class="icon-btn" data-act="bkEbookMenu" aria-label="Ebook file options">${icon('more')}</button></div>
+    </section>`;
+  }
+  const pages = sharedPages(b), prog = +b.progress || 0;
+  const main = b.format === 'eBook' ? 'Your page' : b.format;
+  const ebookRow = b.ebook
+    ? `<div class="ed-row"><span class="ed-ic">${icon('bookOpen')}</span>
+        <div class="grow"><b>Ebook <span class="muted">· ${esc(b.ebook.fmt || '')}</span></b><div class="muted sm">${pages && prog ? `Opens at page ${prog}` : ebookLine(b)} · ${ebookWhere(b)}</div></div>
+        <div class="row gap-s"><a class="btn sm btn-primary" href="#/read/${b.id}">${icon('bookOpen')} ${b.ebook.fraction > 0.001 ? 'Continue' : 'Read'}</a><button class="icon-btn sm" data-act="bkEbookMenu" aria-label="Ebook file options">${icon('more')}</button></div></div>`
+    : `<div class="ed-row off"><span class="ed-ic">${icon('bookOpen')}</span>
+        <div class="grow"><b>Ebook</b><div class="muted sm">Add the file to read it here, at your page</div></div>
+        <label class="btn sm">${icon('upload')} Add file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label></div>`;
+  const audioRow = b.audio && b.audio.length
+    ? `<div class="ed-row"><span class="ed-ic">${icon('headphones')}</span>
+        <div class="grow"><b>Audiobook <span class="muted">· ${fmtLength(b.audio.length)}</span></b><div class="muted sm">${pages ? `Listen from <b class="ed-time">${fmtTime(audioAt(b))}</b> for page ${prog}` : 'Add the page count to line it up'}</div></div>
+        <div class="row gap-s"><button class="btn sm" data-act="bkAudioUpdate">${icon('headphones')} I listened</button><button class="icon-btn sm" data-act="bkAudioMenu" aria-label="Audiobook options">${icon('more')}</button></div></div>`
+    : `<div class="ed-row off"><span class="ed-ic">${icon('headphones')}</span>
+        <div class="grow"><b>Audiobook</b><div class="muted sm">Add its length to see where to listen from</div></div>
+        <button class="btn sm" data-act="bkAudioEdit">${icon('plus')} Add</button></div>`;
+  return `<section class="card editions rise" style="--i:2">
+    <div class="card-h"><h3>${icon('layers')} Paperback, ebook & audiobook</h3><span class="muted xs">kept on the same page</span></div>
+    <div class="ed-list">
+      <div class="ed-row"><span class="ed-ic">${icon('bookmark')}</span>
+        <div class="grow"><b>${esc(main)}</b><div class="muted sm">${pages ? `Page ${prog} of ${pages}` : 'Add the page count (in Details) to keep the editions in step'}</div></div>
+        <button class="btn sm" data-act="bkProgress">${icon('bookmark')} Update</button></div>
+      ${ebookRow}
+      ${audioRow}
+    </div>
   </section>`;
 }
 
@@ -127,7 +166,7 @@ export default {
       </div>
     </section>
 
-    ${ebookCard(b)}
+    ${editionsCard(b)}
     ${stateCard(b)}
 
     <div class="b-grid">
@@ -311,6 +350,79 @@ defineActions({
     if (b && !b.genres.includes(g)) { b.genres.push(g); touch(b); }
     app.refresh();
   },
+  /* ---------- the audiobook edition ---------- */
+  bkAudioEdit(el) {
+    const b = getBook(el.dataset.id) || bookOf(el);
+    const len = (b.audio && b.audio.length) || 0;
+    openSheet({
+      title: len ? 'Audiobook length' : 'Add the audiobook', cls: 'small',
+      body: `<p class="muted sm">How long is the audiobook? It's on the audiobook's page in your app or store (for example 11 h 32 min).</p>
+        <div class="form-grid mt-s"><label class="field">Hours<input class="input" type="number" inputmode="numeric" min="0" data-k="h" value="${len ? Math.floor(len / 60) : ''}" placeholder="11"></label>
+        <label class="field">Minutes<input class="input" type="number" inputmode="numeric" min="0" max="59" data-k="m" value="${len ? len % 60 : ''}" placeholder="32"></label></div>
+        <div class="row gap end mt"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-k="ok">Save</button></div>`,
+      onMount(sheet, api) {
+        const q = (k) => sheet.querySelector(`[data-k="${k}"]`);
+        setTimeout(() => q('h').focus(), 320);
+        q('ok').onclick = () => {
+          const mins = Math.max(0, Math.round(+q('h').value || 0)) * 60 + Math.max(0, Math.round(+q('m').value || 0));
+          if (!mins) { q('h').focus(); return; }
+          b.audio = { ...(b.audio || { marks: [], at: 0 }), length: mins };
+          touch(b); api.close(); toast('Audiobook added: it follows your page now', 'headphones'); app.refresh();
+        };
+      },
+    });
+  },
+  bkAudioUpdate(el) {
+    const b = getBook(el.dataset.id) || bookOf(el);
+    if (!b || !b.audio || !b.audio.length) return;
+    const pages = sharedPages(b), len = b.audio.length;
+    const start = audioAt(b);
+    const what = /paperback|hardcover/i.test(b.format) ? `your ${b.format.toLowerCase()}` : 'your book';
+    openSheet({
+      title: 'Where are you in the audiobook?', cls: 'small',
+      body: `<p class="muted sm">Type the time the audiobook shows. Quire moves your page there, and the ebook opens at the same spot.</p>
+        <div class="form-grid mt-s"><label class="field">Hours<input class="input" type="number" inputmode="numeric" min="0" data-k="h" value="${Math.floor(start / 60)}"></label>
+        <label class="field">Minutes<input class="input" type="number" inputmode="numeric" min="0" max="59" data-k="m" value="${start % 60}"></label></div>
+        <p class="sm mt-s" data-k="say"></p>
+        <label class="field mt-s">Page in ${what} at this point <span class="opt">optional, lines the audiobook up exactly</span><input class="input" type="number" inputmode="numeric" min="0" max="${pages}" data-k="p" placeholder=""></label>
+        <div class="row gap end mt"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-k="ok">${icon('check')} Save</button></div>`,
+      onMount(sheet, api) {
+        const q = (k) => sheet.querySelector(`[data-k="${k}"]`);
+        const mins = () => Math.min(len, Math.max(0, Math.round(+q('h').value || 0) * 60 + Math.round(+q('m').value || 0)));
+        const show = () => { const p = pageAt(b, 'audio', mins() / len); q('say').innerHTML = pages ? `That's about <b>page ${p}</b> of ${pages}.` : ''; q('p').placeholder = pages ? String(p) : ''; };
+        q('h').oninput = show; q('m').oninput = show; show();
+        q('ok').onclick = () => {
+          const m = mins(), f = m / len;
+          let page = pageAt(b, 'audio', f);
+          if (q('p').value !== '' && pages) { page = Math.max(0, Math.min(pages, Math.round(+q('p').value))); addMark(b, 'audio', f, page); }
+          const listened = Math.max(0, m - (+b.audio.at || 0));
+          b.audio.at = m;
+          const r = pages ? logProgress(b, page, { minutes: listened }) : { done: false, delta: 0 };
+          touch(b); api.close();
+          if (r.done) celebrateFinish(b);
+          else { toast(pages ? `Page ${page}${r.delta > 0 ? ` (+${plural(r.delta, 'page')})` : ''}` : 'Saved', 'headphones'); app.refresh(); }
+        };
+      },
+    });
+  },
+  bkAudioMenu(el) {
+    const b = bookOf(el);
+    openSheet({
+      cls: 'small menu',
+      body: `<div class="menu-list" data-book="${b.id}">
+        <button class="menu-i" data-act="bkAudioUpdate" data-close>${icon('headphones')} Update where I am</button>
+        <button class="menu-i" data-act="bkAudioEdit" data-close>${icon('edit')} Change the length</button>
+        <button class="menu-i danger-t" data-act="bkAudioRemove" data-close>${icon('trash')} Remove the audiobook</button>
+      </div>`,
+    });
+  },
+  bkAudioRemove(el) { const b = bookOf(el); delete b.audio; touch(b); toast('Audiobook removed', 'trash'); app.refresh(); },
+  bkEbookLocal(el) {
+    const b = bookOf(el);
+    b.ebook.local = !b.ebook.local;
+    if (b.ebook.local && b.ebook.cloud) { removeEbook(b.id).catch(() => {}); b.ebook.cloud = false; }
+    touch(b); toast(b.ebook.local ? 'This ebook stays on this device only' : 'This ebook will be saved to your account', 'check', 3000); app.refresh();
+  },
   bkEbookMenu(el) {
     const b = bookOf(el);
     openSheet({
@@ -318,6 +430,7 @@ defineActions({
       body: `<div class="menu-list" data-book="${b.id}">
         <a class="menu-i" href="#/read/${b.id}" data-close>${icon('bookOpen')} Read</a>
         <label class="menu-i">${icon('upload')} Replace with another file<input type="file" accept="${ACCEPT}" data-ebook-input data-attach="${b.id}" hidden></label>
+        ${b.ebook.source === 'folder' ? '' : `<button class="menu-i" data-act="bkEbookLocal" data-close>${icon('phone')} ${b.ebook.local ? 'Save to my account too' : 'Keep on this device only'}</button>`}
         <button class="menu-i" data-act="bkEbookSave" data-close>${icon('download')} Save a copy of the file</button>
         <button class="menu-i danger-t" data-act="bkEbookRemove" data-close>${icon('trash')} Remove the file (keep the book)</button>
       </div>`,

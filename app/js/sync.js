@@ -145,7 +145,7 @@ async function syncFiles() {
   const here = new Set(await fileIds().catch(() => []));
   for (const id of here) if (!getBook(id)) await deleteFile(id).catch(() => {});
   for (const b of S.books) {
-    if (!b.ebook || b.ebook.cloud || b.ebook.tooBig || !here.has(b.id)) continue;
+    if (!b.ebook || b.ebook.cloud || b.ebook.tooBig || b.ebook.local || b.ebook.source === 'folder' || S.settings.uploadEbooks === false || !here.has(b.id)) continue;
     const rec = await getFile(b.id);
     if (!rec) continue;
     const { error: e } = await sb.storage.from(BUCKET).upload(pathOf(b.id), rec.blob, { upsert: true, contentType: rec.type || 'application/octet-stream' });

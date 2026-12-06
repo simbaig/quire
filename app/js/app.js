@@ -200,6 +200,14 @@ document.addEventListener('change', (e) => {
     if (files.length) { closeAllSheets(); addEbookFiles(files, el.dataset.attach ? { attachTo: getBook(el.dataset.attach) } : {}); }
     return;
   }
+  // "Add a folder" where a live folder link isn't possible (Firefox, phones): copy its ebooks to this device only
+  if (el.matches && el.matches('input[type="file"][data-ebook-folder]')) {
+    const files = [...el.files].filter((f) => isEbookName(f.name));
+    el.value = '';
+    if (!files.length) { toast(`No ${FORMAT_LIST} files in that folder`, 'alert', 4000); return; }
+    addEbookFiles(files, { local: true });
+    return;
+  }
   if (el.dataset.field !== undefined) {
     const b = bookOfEl(el); if (!b) return;
     b[el.dataset.field] = val(el); touch(b);

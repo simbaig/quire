@@ -2,10 +2,11 @@
 import { S, getBook, touch, touchSettings, addSession, isAudio, today } from '../store.js';
 import { app, defineActions } from '../core.js';
 import { icon, esc, openSheet, cssVar, emptyState, clamp, reduced, toast } from '../ui.js';
-import { getFile, putFile, asFile, ACCEPT, fmtSize } from '../files.js';
+import { getFile, putFile, asFile, ACCEPT, fmtSize, getFolder, folderAccess, folderFile, pickFolder, canLinkFolder } from '../files.js';
 import { loadFoliate, makeAnyBook, importEbooks } from '../ebook.js';
 import { celebrateFinish } from '../flows.js';
 import { fetchEbook, cloudState } from '../sync.js';
+import { pageAt as edPage, fractionAt, addMark, bodyRange, hasPrintPages, sharedPages } from '../editions.js';
 
 const DEF = { size: 100, lh: 1.5, font: 'publisher', page: 'app', flow: 'paginated' };
 const rs = () => (S.settings.reader = { ...DEF, ...(S.settings.reader || {}) });
@@ -72,8 +73,55 @@ function applyLayout() {
    The ebook's own "locations" never become your page numbers. Its position (0–100%) is mapped onto the
    book's page count (your paperback's, if you track one), so paper and ebook stay in step, and only
    real page turns change your page: opening the book does not. */
+const flatItems = (items) => (items || []).flatMap((i) => [i, ...flatItems(i.subitems)]);
 const BYTES_PER_PRINTED_PAGE = 2000; // foliate counts a location per 1500 bytes of the file's text and markup
-const pageAt = (frac) => { const p = +R.b.pages || 0; return p ? Math.min(p, Math.max(1, Math.round(frac * p))) : 0; };
+/** Where the screen starts, as a fraction of the book (the page you're on, not the end of a two-page spread). */
+function startFrac(d) {
+  if (R.fixed) { const n = (d.section && d.section.total) || R.book.sections.length || 1; return n > 1 ? clamp(((d.section && d.section.current) || 0) / (n - 1), 0, 1) : 0; }
+  if (R.sec && R.fracs && Number.isInteger(R.sec.index) && R.fracs.length > R.sec.index) {
+    const a = R.fracs[R.sec.index] - Number.EPSILON, c = (R.fracs[R.sec.index + 1] ?? 1) - Number.EPSILON;
+    return clamp(a + clamp(R.sec.fraction || 0, 0, 1) * (c - a), 0, 1);
+  }
+  const l = d.location;
+  return l && l.total ? clamp(l.current / l.total, 0, 1) : clamp(d.fraction || 0, 0, 1);
+}
+/** The publisher's print page at the top of the screen: the last page marker before it, or the first one just after. */
+function printLabel(d) {
+  const range = d.range, sec = R.sec;
+  if (!range || !sec || !R.printItems) return 0;
+  const doc = range.startContainer.ownerDocument || range.startContainer;
+  const start = range.cloneRange(); start.collapse(true);
+  let before = 0, after = 0;
+  for (const it of R.printItems) {
+    if (it.index !== sec.index) continue;
+    let el = null;
+    try { el = R.book.getTOCFragment(doc, it.frag); } catch (e) { el = null; }
+    if (!el) continue;
+    if (start.comparePoint(el, 0) <= 0) before = it.label;
+    else if (!after && range.comparePoint(el, 0) === 0) after = it.label;
+  }
+  if (before || after) return before || after;
+  const prev = R.printItems.filter((it) => it.index < sec.index).pop();
+  return prev ? prev.label : 0;
+}
+/** Each numbered page marker in the ebook: its chapter (section), the element it points at, and its number. */
+async function printItems(book) {
+  const out = [];
+  for (const p of flatItems(book.pageList)) {
+    const label = String(p.label || '').trim();
+    if (!/^\d+$/.test(label)) continue;
+    const [id, frag] = (await book.splitTOCHref(p.href)) || [];
+    const index = book.sections.findIndex((x) => x.id === id);
+    if (index >= 0) out.push({ index, frag, label: +label });
+  }
+  return out;
+}
+/** The page of your book for this spot: the publisher's print page when the ebook has them, else the mapped page. */
+function pageFor(d, frac) {
+  const b = R.b, pages = sharedPages(b);
+  if (R.print && printLabel(d)) return clamp(printLabel(d) + (+b.ebook.printOffset || 0), 0, pages || Infinity);
+  return edPage(b, 'ebook', frac);
+}
 let saveT = 0;
 function onRelocate(e) {
   if (!R) return;
@@ -81,30 +129,32 @@ function onRelocate(e) {
   const now = Date.now();
   R.active += Math.min(now - R.tick, 5 * 60 * 1000);
   R.tick = now;
-  const frac = clamp(d.fraction || 0, 0, 1);
+  const endFrac = clamp(d.fraction || 0, 0, 1);
+  const frac = startFrac(d);
+  R.here = { d, frac };
   // a book with no page count yet: PDFs and comics have real pages; for text, estimate printed pages
   if (!(+b.pages)) {
     const est = R.fixed ? R.book.sections.length : Math.round((((d.location && d.location.total) || 0) * 1500) / BYTES_PER_PRINTED_PAGE);
     if (est > 0) { b.pages = est; b.pagesEstimated = !R.fixed; }
   }
-  const cur = pageAt(frac);
-  const still = R.settling || (R.openFrac != null && Math.abs(frac - R.openFrac) < 0.0004);
+  const cur = pageFor(d, frac);
+  const still = R.settling || (R.openFrac != null && Math.abs(endFrac - R.openFrac) < 0.0004);
   const shown = still && +b.progress ? Math.min(+b.progress, +b.pages || Infinity) : cur; // until you turn a page, show your page
   // header and footer
   const chap = document.querySelector('[data-rd-chapter]');
   if (chap) chap.textContent = (d.tocItem && d.tocItem.label) || b.author || '';
   const slider = document.querySelector('[data-rd-slider]');
-  if (slider && !R.sliding) slider.value = frac;
+  if (slider && !R.sliding) slider.value = endFrac;
   const pctEl = document.querySelector('[data-rd-pct]'), locEl = document.querySelector('[data-rd-loc]');
-  if (pctEl) pctEl.textContent = `${Math.round(frac * 100)}%`;
+  if (pctEl) pctEl.textContent = `${Math.round(endFrac * 100)}%`;
   if (locEl) locEl.textContent = shown ? `Page ${shown} of ${b.pages}${b.pagesEstimated ? ' (est.)' : ''}` : '';
   const fin = document.querySelector('[data-rd-finish]');
-  if (fin) fin.hidden = !(frac > 0.985 && b.status !== 'finished');
+  if (fin) fin.hidden = !(endFrac > 0.985 && b.status !== 'finished');
   // where the file is open (written in a moment, not on every page turn)
-  b.ebook = { ...(b.ebook || {}), cfi: d.cfi || b.ebook?.cfi || '', fraction: frac };
+  b.ebook = { ...(b.ebook || {}), cfi: d.cfi || b.ebook?.cfi || '', fraction: endFrac };
   // the spot the book opened at is not a page turn, so it never changes your page
-  if (R.settling) { R.openFrac = frac; return; }
-  if (R.openFrac != null && Math.abs(frac - R.openFrac) < 0.0004) return;
+  if (R.settling) { R.openFrac = endFrac; return; }
+  if (R.openFrac != null && Math.abs(endFrac - R.openFrac) < 0.0004) return;
   R.openFrac = null;
   if (cur) { b.progress = cur; b.ebook.at = cur; R.lastCur = cur; }
   clearTimeout(saveT);
@@ -127,29 +177,87 @@ function endSession() {
   if (mins >= 1 || to > from) addSession({ bookId: R.b.id, minutes: mins, pages: isAudio(R.b) ? 0 : Math.max(0, to - from), from, to, ebook: true });
 }
 
+/** Open the ebook at a page of your book. Returns true when it moved. */
+async function goToPage(page) {
+  const b = R.b, view = R.view;
+  if (R.print) {
+    const want = page - (+b.ebook.printOffset || 0);
+    const items = flatItems(R.book.pageList).filter((p) => /^\d+$/.test(String(p.label || '').trim()));
+    const item = items.find((p) => +p.label === want) || items.filter((p) => +p.label <= want).pop();
+    if (item) { await view.goTo(item.href).catch(() => {}); return true; }
+  }
+  const f = fractionAt(b, 'ebook', page);
+  if (R.fixed) { const n = R.book.sections.length; await view.goTo(Math.round(f * Math.max(0, n - 1))).catch(() => {}); return true; }
+  if (R.here && Math.abs(f - R.here.frac) <= 0.002) return false;
+  await view.goToFraction(f).catch(() => {});
+  return true;
+}
+
 /* ---------------- opening the book ---------------- */
 function status(html) { const s = document.querySelector('[data-rd-status]'); if (s) { s.innerHTML = html; s.hidden = !html; } }
 
+const attachBtn = () => `<label class="btn">${icon('upload')} Choose the file<input type="file" accept="${ACCEPT}" data-rd-attach hidden></label>`;
+function bindAttach(root, b) {
+  const inp = root.querySelector('[data-rd-attach]');
+  if (inp) inp.addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; await importEbooks([f], { attachTo: b }); app.refresh(); });
+}
+
+/** A folder-linked ebook: read it straight from the folder on this computer. */
+async function fileFromFolder(root, b) {
+  const name = esc(b.ebook.folder || 'ebooks');
+  const back = `<button class="btn" data-act="rdClose">Back</button>`;
+  const dir = await getFolder();
+  if (!dir) {
+    status(`<p>This ebook is read from your <b>${name}</b> folder, which isn't linked on this device.</p>
+      <div class="row gap-s center wrap">${canLinkFolder() ? `<button class="btn btn-primary" data-rd-link>${icon('folder')} Link the folder</button>` : ''}${attachBtn()}${back}</div>`);
+    bindAttach(root, b);
+    root.querySelector('[data-rd-link]')?.addEventListener('click', async () => { try { await pickFolder(); openBook(root, b); } catch (e) { /* cancelled */ } });
+    return null;
+  }
+  if (!(await folderAccess(dir))) {
+    status(`<p>Quire needs your permission to read your <b>${esc(dir.name)}</b> folder again.</p>
+      <div class="row gap-s center wrap"><button class="btn btn-primary" data-rd-allow>${icon('folder')} Allow reading the folder</button>${back}</div>`);
+    root.querySelector('[data-rd-allow]').addEventListener('click', async () => { if (await folderAccess(dir, true)) openBook(root, b); });
+    return null;
+  }
+  try { return await folderFile(dir, b.ebook.path); }
+  catch (e) {
+    status(`<p>Couldn't find <b>${esc(b.ebook.path || b.ebook.name)}</b> in your ${esc(dir.name)} folder. It may have been moved or renamed.</p><div class="row gap-s center wrap">${attachBtn()}${back}</div>`);
+    bindAttach(root, b);
+    return null;
+  }
+}
+
 async function openBook(root, b) {
+  status(`<div class="spinner"></div><p>Opening ${esc(b.title)}…</p>`);
+  let file = null;
+  if (b.ebook && b.ebook.source === 'folder') { file = await fileFromFolder(root, b); if (!file) return; }
+  else file = await fileFromStore(root, b);
+  if (!file) return;
+  await openFile(root, b, file);
+}
+
+/** An uploaded ebook: from this device, or downloaded from your account. */
+async function fileFromStore(root, b) {
   let rec = await getFile(b.id);
   if (!rec && b.ebook && b.ebook.cloud && cloudState().signedIn) {
     status(`<div class="spinner"></div><p>Downloading ${esc(b.title)}…</p>`);
     try { const blob = await fetchEbook(b); await putFile(b.id, blob, b.ebook.name); rec = await getFile(b.id); }
-    catch (e) { status(`<p>${esc(e.message || 'Could not download this book.')}</p><button class="btn" data-act="rdClose">${icon('back')} Back</button>`); return; }
+    catch (e) { status(`<p>${esc(e.message || 'Could not download this book.')}</p><button class="btn" data-act="rdClose">${icon('back')} Back</button>`); return null; }
   }
   if (!rec) {
-    status(`<p>${esc(b.ebook && b.ebook.cloud ? 'This book is stored in your account. Sign in on this device to read it here.' : 'The ebook file for this book is not on this device.')}</p>
-      <div class="row gap-s center wrap"><label class="btn btn-primary">${icon('upload')} Choose the file<input type="file" accept="${ACCEPT}" data-rd-attach hidden></label><button class="btn" data-act="rdClose">Back</button></div>`);
-    root.querySelector('[data-rd-attach]').addEventListener('change', async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      await importEbooks([f], { attachTo: b });
-      app.refresh();
-    });
-    return;
+    const why = b.ebook && b.ebook.cloud ? 'This book is stored in your account. Sign in on this device to read it here.'
+      : b.ebook && b.ebook.local ? 'This ebook is kept on another device only.' : 'The ebook file for this book is not on this device.';
+    status(`<p>${esc(why)}</p><div class="row gap-s center wrap">${attachBtn()}<button class="btn" data-act="rdClose">Back</button></div>`);
+    bindAttach(root, b);
+    return null;
   }
+  return asFile(rec);
+}
+
+async function openFile(root, b, file) {
   await loadFoliate();
   if (!R || R.b !== b) return;
-  const file = asFile(rec);
   let book;
   try { book = await makeAnyBook(file); }
   catch (e) { console.warn(e); status(`<p>This file could not be opened. It may be damaged or protected with DRM.</p><button class="btn" data-act="rdClose">${icon('back')} Back</button>`); return; }
@@ -162,25 +270,35 @@ async function openBook(root, b) {
   root.querySelector('[data-rd-stage]').append(view);
   await view.open(book);
   if (!R || R.view !== view) return;
-  view.addEventListener('relocate', onRelocate);
+  // the page renderer reports exactly where the screen starts inside a chapter; the view's own report comes first,
+  // so handle it a moment later, once the renderer's detail is in
+  R.fracs = view.getSectionFractions();
+  view.renderer.addEventListener('relocate', (e) => { const x = e.detail || {}; R.sec = { index: x.index, fraction: x.fraction }; });
+  view.addEventListener('relocate', (e) => queueMicrotask(() => onRelocate(e)));
   view.addEventListener('load', ({ detail: { doc } }) => {
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('click', (e) => { if (!e.target.closest('a') && !String(doc.getSelection && doc.getSelection())) toggleBars(); });
   });
   view.addEventListener('external-link', (e) => { e.preventDefault(); window.open(e.detail.a.href, '_blank', 'noopener'); });
   applyLayout();
+  // line the ebook up with your book: the publisher's print pages if it has them, else its main text only
+  R.print = !R.fixed && hasPrintPages(book);
+  R.printItems = R.print ? await printItems(book).catch(() => null) : null;
+  if (R.print && !(R.printItems && R.printItems.length)) R.print = false;
+  if (!R.fixed) b.ebook.body = bodyRange(book, view.getSectionFractions());
   R.startCur = R.lastCur = +b.progress || 0;
   R.settling = true; R.openFrac = null;
   const cfi = b.ebook && b.ebook.cfi;
   try { await view.init({ lastLocation: cfi || undefined, showTextStart: !cfi }); }
   catch (e) { await view.init({ showTextStart: true }).catch(() => view.next()); }
-  // your page moved on outside the reader (a paperback update, or the file was just attached): open there
-  const pages = +b.pages || 0, prog = +b.progress || 0;
+  // your page moved on outside the reader (a paperback or audiobook update, or the file was just attached): open there
+  const pages = sharedPages(b), prog = +b.progress || 0;
   let jumped = false;
-  if (pages && prog && b.ebook && prog !== b.ebook.at) {
-    const target = clamp(prog / pages, 0, 1);
-    const here = (view.lastLocation && view.lastLocation.fraction) || 0;
-    if (Math.abs(target - here) > 0.002) { await view.goToFraction(target).catch(() => {}); jumped = true; }
+  if (pages && prog && b.ebook) {
+    const moved = prog !== b.ebook.at;
+    // your page is the truth: open there if it moved on elsewhere, or if the spot the file resumed at isn't that page
+    const here = R.here ? pageFor(R.here.d, R.here.frac) : -1;
+    if (moved || Math.abs(here - prog) > 1) { const went = await goToPage(prog); jumped = went && moved; }
     b.ebook.at = prog;
   }
   await new Promise((r) => setTimeout(r, 150));
@@ -226,7 +344,7 @@ export default {
       <footer class="rdr-bot">
         <button class="btn sm btn-primary" data-act="rdFinish" data-rd-finish hidden>${icon('check')} Mark as finished</button>
         <input class="rdr-slider" type="range" min="0" max="1" step="0.0005" value="${(b.ebook && b.ebook.fraction) || 0}" data-rd-slider aria-label="Position in the book">
-        <div class="rdr-meta"><span data-rd-loc>${b.ebook ? esc(b.ebook.fmt || '') : ''}</span><span data-rd-pct>${Math.round(((b.ebook && b.ebook.fraction) || 0) * 100)}%</span></div>
+        <div class="rdr-meta"><button class="rdr-loc" data-act="rdMatch" data-rd-loc data-tip="Not your page? Tap to match it" aria-label="Match the page to your book">${b.ebook ? esc(b.ebook.fmt || '') : ''}</button><span data-rd-pct>${Math.round(((b.ebook && b.ebook.fraction) || 0) * 100)}%</span></div>
       </footer>
     </div>`;
   },
@@ -261,6 +379,34 @@ function tocHTML(items, cur, depth = 0) {
 
 defineActions({
   rdClose() { app.go(R ? `#/book/${R.b.id}` : '#/library'); },
+  rdMatch() {
+    if (!R || !R.here || !sharedPages(R.b)) return;
+    const b = R.b, cur = pageFor(R.here.d, R.here.frac);
+    const what = /paperback|hardcover/i.test(b.format) ? `your ${b.format.toLowerCase()}` : 'your book';
+    openSheet({
+      title: 'Match your page', cls: 'small',
+      body: `<p class="muted sm">Not the page you're on in ${what}? Type the right page and Quire lines the ebook up with it. Each match makes it more exact.</p>
+        <label class="field">Page in ${what}<input class="input" type="number" inputmode="numeric" min="0" max="${+b.pages}" value="${cur}" data-k="p"></label>
+        <div class="row gap end mt"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" data-k="ok">Match page</button></div>`,
+      onMount(el, api) {
+        const inp = el.querySelector('[data-k="p"]');
+        setTimeout(() => { inp.focus(); inp.select(); }, 320);
+        const go = () => {
+          const p = clamp(Math.round(+inp.value || 0), 0, +b.pages);
+          if (!R || R.b !== b) return api.close();
+          if (R.print && printLabel(R.here.d)) b.ebook.printOffset = p - printLabel(R.here.d);
+          else addMark(b, 'ebook', R.here.frac, p);
+          b.progress = p; b.ebook.at = p; R.lastCur = p;
+          touch(b);
+          const loc = document.querySelector('[data-rd-loc]');
+          if (loc) loc.textContent = `Page ${p} of ${b.pages}${b.pagesEstimated ? ' (est.)' : ''}`;
+          api.close(); toast(`Matched: this is page ${p}`, 'check');
+        };
+        el.querySelector('[data-k="ok"]').onclick = go;
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      },
+    });
+  },
   rdPrev() { R && R.view && R.view.goLeft(); },
   rdNext() { R && R.view && R.view.goRight(); },
   rdToc() {

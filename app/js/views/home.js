@@ -69,6 +69,7 @@ function readingCard(b, i) {
       ${b.target ? planLine(b) : tot && p < 100 ? `<div class="muted xs">${left.est ? 'about ' : ''}${fmtMin(left.min)} left${left.est ? ' (est.)' : ''}</div>` : ''}
       <div class="row gap-s">
         <button class="btn sm ${b.ebook ? '' : 'btn-ink'}" data-act="quickProgress" data-id="${b.id}">${icon('bookmark')} Update pages</button>
+        ${b.audio && b.audio.length ? `<button class="icon-btn sm" data-act="bkAudioUpdate" data-id="${b.id}" aria-label="Update where you are in the audiobook" data-tip="I listened">${icon('headphones')}</button>` : ''}
         ${b.ebook ? `<a class="btn sm btn-ink" href="#/read/${b.id}">${icon('bookOpen')} Read</a>` : ''}
       </div>
     </div>

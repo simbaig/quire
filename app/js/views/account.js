@@ -87,6 +87,7 @@ function accountHTML() {
         <div><b>${inCloud}/${ebooks.length}</b><small>ebooks saved to your account</small></div>
       </div>
       <p class="muted sm mt-s">Changes upload a second after you make them. Quire checks for changes from your other devices when you open it and every 30 seconds while it's open. Ebooks download the first time you open them on another device.</p>
+      <label class="field check mt-s"><input type="checkbox" data-setting="uploadEbooks" data-type="bool" ${S.settings.uploadEbooks === false ? '' : 'checked'}> Save uploaded ebooks to my account <span class="opt">off: they stay on the device you add them on</span></label>
       <div class="row gap-s wrap mt-s"><button class="btn btn-primary" data-act="syncNow">${icon('repeat')} Sync now</button></div>
     </section>
     <section class="card rise" style="--i:3">
