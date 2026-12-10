@@ -68,6 +68,25 @@ function bookCSS() {
     aside[epub|type~="endnote"], aside[epub|type~="footnote"], aside[epub|type~="note"], aside[epub|type~="rearnote"] { display: none; }`;
 }
 
+/* Text size works by scaling the page's root size. Books that size their text in px, pt or keywords
+   ("small") ignore that, so those sizes are rewritten as rem (16px = 1rem) when a chapter loads. */
+const KEYWORD_REM = { 'xx-small': 0.5625, 'x-small': 0.625, small: 0.8125, medium: 1, large: 1.125, 'x-large': 1.5, 'xx-large': 2, 'xxx-large': 3 };
+function toRem(v) {
+  const m = /^(-?[\d.]+)(px|pt)$/.exec(String(v).trim());
+  if (m) return `${+(+m[1] / (m[2] === 'pt' ? 12 : 16)).toFixed(4)}rem`;
+  const k = KEYWORD_REM[String(v).trim()];
+  return k ? `${k}rem` : null;
+}
+function relSizes(style) {
+  const rem = style && style.fontSize && toRem(style.fontSize);
+  if (rem) style.setProperty('font-size', rem, style.getPropertyPriority('font-size'));
+}
+function relFonts(doc) {
+  const walk = (rules) => { for (const r of rules || []) { if (r.style) relSizes(r.style); if (r.cssRules) walk(r.cssRules); } };
+  for (const sheet of doc.styleSheets) { try { walk(sheet.cssRules); } catch (e) { /* a sheet we can't read */ } }
+  for (const el of doc.querySelectorAll('[style*="font"]')) relSizes(el.style);
+}
+
 const layoutKey = () => `${document.documentElement.dataset.theme || ''}|${JSON.stringify(rs())}`;
 function applyLayout() {
   if (!R || !R.view || !R.view.renderer) return;
@@ -512,6 +531,12 @@ function showKeys() {
 }
 
 /* ---------------- selecting text: highlight, note, look up, copy, find, read aloud ---------------- */
+const HOLD_MS = 300; // a touch held this long may select text (phones start a selection at about 500 ms)
+function lockSelect(doc, on) {
+  const s = doc.documentElement && doc.documentElement.style;
+  if (!s) return;
+  for (const p of ['-webkit-user-select', 'user-select']) on ? s.setProperty(p, 'none', 'important') : s.removeProperty(p);
+}
 function onSelChange(doc, index) {
   if (!R) return;
   clearTimeout(R.selT);
@@ -990,14 +1015,24 @@ async function openFile(root, b, file) {
   });
   view.addEventListener('relocate', (e) => queueMicrotask(() => onRelocate(e)));
   view.addEventListener('load', ({ detail: { doc, index } }) => {
+    if (!R.fixed) relFonts(doc);
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('click', (e) => onDocClick(e, doc));
     doc.addEventListener('wheel', onWheel, { passive: false });
     doc.addEventListener('selectionchange', () => onSelChange(doc, index));
     doc.addEventListener('pointermove', (e) => hoverAt(e, doc));
-    doc.addEventListener('pointerdown', (e) => { if (R && e.pointerType === 'mouse') R.pointerDown = true; });
-    doc.addEventListener('pointerup', (e) => { if (!R) return; R.pointerDown = false; if (e.pointerType === 'mouse') onSelChange(doc, index); });
-    doc.addEventListener('pointercancel', () => { if (R) R.pointerDown = false; });
+    doc.addEventListener('pointerdown', (e) => {
+      if (!R) return;
+      if (e.pointerType === 'mouse') { R.pointerDown = true; return; }
+      if (e.pointerType !== 'touch') return;
+      // on a touch screen only a held finger selects text: a quick tap (or the browser's tap-to-search) can't pick a word
+      const sel = doc.getSelection();
+      if (!sel || sel.isCollapsed) lockSelect(doc, true);
+      clearTimeout(R.holdT);
+      R.holdT = setTimeout(() => lockSelect(doc, false), HOLD_MS);
+    });
+    doc.addEventListener('pointerup', (e) => { if (!R) return; R.pointerDown = false; clearTimeout(R.holdT); if (e.pointerType === 'mouse') onSelChange(doc, index); });
+    doc.addEventListener('pointercancel', () => { if (R) { R.pointerDown = false; clearTimeout(R.holdT); } });
   });
   view.addEventListener('external-link', (e) => { e.preventDefault(); window.open(e.detail.a.href, '_blank', 'noopener'); });
   view.addEventListener('link', onLink);
@@ -1215,7 +1250,7 @@ export default {
     const { mins, pages } = endSession();
     if (R.speaker) R.speaker.stop();
     if (R.wake) R.wake.release().catch(() => {});
-    clearTimeout(R.sleepT); clearTimeout(R.selT); clearTimeout(R.jumpT); clearTimeout(R.ttsT); clearTimeout(R.hintT); clearTimeout(R.clickT);
+    clearTimeout(R.sleepT); clearTimeout(R.selT); clearTimeout(R.jumpT); clearTimeout(R.ttsT); clearTimeout(R.hintT); clearTimeout(R.clickT); clearTimeout(R.holdT);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('fullscreenchange', paintFs);
     document.removeEventListener('visibilitychange', R.onVis);

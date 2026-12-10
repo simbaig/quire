@@ -1,5 +1,5 @@
 // Quire service worker — offline app shell (with the ebook reader; the PDF engine is cached on first use), cached fonts and book covers.
-const VERSION = 'quire-v15';
+const VERSION = 'quire-v16';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/core.js', 'js/store.js', 'js/ui.js', 'js/api.js', 'js/fx.js', 'js/flows.js', 'js/sample.js', 'js/sync.js', 'js/recs.js', 'js/config.js', 'js/files.js', 'js/ebook.js', 'js/editions.js', 'js/speech.js', 'js/lookup.js', 'js/highlights.js', 'js/clippings.js',
