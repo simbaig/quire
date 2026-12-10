@@ -4,6 +4,7 @@ import { icon, esc, coverHTML, stars, ring, pbar, fmtDate, fmtMin, money, plural
 import { app, defineActions } from '../core.js';
 import { pickBook, openProgress, statusTag, STATUS_ICON } from '../flows.js';
 import { vocabPage, allWords, dueWords } from './vocab.js';
+import { todaysHighlights, highlightCount } from '../review.js';
 import { hlColor } from '../highlights.js';
 
 /* ================= challenges ================= */
@@ -185,10 +186,11 @@ function tools() {
     ['loans', 'bank', 'Library loans', loans.length ? `${loans.length} out` : 'None out'],
     ['series', 'layers', 'Series tracker', plural(series.size, 'series', 'series')],
     ['journal', 'quote', 'Quotes & notes', plural(notes, 'entry', 'entries')],
+    ['!hlReview', 'heart', 'Highlight review', highlightCount() ? (todaysHighlights().length ? `${plural(todaysHighlights().length, 'quote')} for today` : 'Done for today') : 'Your quotes, a few a day'],
     ['words', 'bookOpen', 'Vocabulary', allWords().length ? `${plural(allWords().length, 'word')}${dueWords().length ? ` · ${dueWords().length} to review` : ''}` : 'Words you look up'],
     ['log', 'history', 'Reading log', plural(S.sessions.length, 'session')],
   ];
-  return `<div class="tools">${T.map(([k, ic, l, s], i) => `<a class="tool rise" style="--i:${5 + i}" href="${k.startsWith('#') ? k : `#/planner/${k}`}"><span class="tool-ic">${icon(ic)}</span><b>${l}</b><small class="muted">${s}</small></a>`).join('')}</div>`;
+  return `<div class="tools">${T.map(([k, ic, l, s], i) => (k.startsWith('!') ? `<button class="tool rise" style="--i:${5 + i}" data-act="${k.slice(1)}"><span class="tool-ic">${icon(ic)}</span><b>${l}</b><small class="muted">${s}</small></button>` : `<a class="tool rise" style="--i:${5 + i}" href="${k.startsWith('#') ? k : `#/planner/${k}`}"><span class="tool-ic">${icon(ic)}</span><b>${l}</b><small class="muted">${s}</small></a>`)).join('')}</div>`;
 }
 
 function hub() {

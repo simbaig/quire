@@ -19,6 +19,8 @@ import add from './views/add.js';
 import planner from './views/planner.js';
 import stats from './views/stats.js';
 import settings from './views/settings.js';
+import { handleQuick } from './quick.js';
+import './review.js';
 
 const ROUTES = [
   [/^$/, home, 'home'],
@@ -66,15 +68,17 @@ function render(mode = 'static') {
   if (view.mount) view.mount(main, ctx);
   countUps(main);
   setNav(tab);
+  // from the app icon's long-press menu: ./#/?quick=progress | read | quote
+  if (ctx.query.quick && view === home) { const k = ctx.query.quick; history.replaceState(null, '', '#/'); setTimeout(() => handleQuick(k), 350); }
   scrollTo({ top: mode === 'nav' ? 0 : y, behavior: 'instant' });
 }
 app.refresh = (anim) => render(anim ? 'anim' : 'static');
 app.go = (h) => { if (location.hash === h || (h === '#/' && !location.hash)) render('static'); else location.hash = h; };
 
 /* ---------------- navigation ---------------- */
-const NAV = [['home', '#/', 'home', 'Home'], ['library', '#/library', 'library', 'Library'], ['add', '#/add', 'plus', 'Add book'], ['planner', '#/planner', 'calendar', 'Planner'], ['stats', '#/stats', 'chart', 'Stats']];
+const NAV = [['home', '#/', 'home', 'Home'], ['library', '#/library', 'library', 'Library'], ['add', '#/add', 'plus', 'Add'], ['planner', '#/planner', 'calendar', 'Planner'], ['stats', '#/stats', 'chart', 'Stats']];
 function renderNav() {
-  $('#nav').innerHTML = `<a class="nav-brand" href="#/"><span class="logo">${LOGO}</span><span>Quire</span></a><span class="nav-ind" aria-hidden="true"></span>${NAV.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" class="${k === 'add' ? 'nav-add' : ''}" aria-label="${l}">${icon(ic)}<span>${k === 'add' ? l : l.split(' ')[0]}</span></a>`).join('')}<a href="#/account" data-tab="account" class="nav-desk nav-account">${icon('user')}<span>Account</span></a><a href="#/settings" data-tab="settings" class="nav-desk">${icon('settings')}<span>Settings</span></a>`;
+  $('#nav').innerHTML = `<a class="nav-brand" href="#/"><span class="logo">${LOGO}</span><span>Quire</span></a><span class="nav-ind" aria-hidden="true"></span>${NAV.map(([k, h, ic, l]) => `<a href="${h}" data-tab="${k}" class="${k === 'add' ? 'nav-add' : ''}" ${k === 'add' ? 'data-act="quickMenu"' : ''} aria-label="${l}">${icon(ic)}<span>${k === 'add' ? l : l.split(' ')[0]}</span></a>`).join('')}<a href="#/account" data-tab="account" class="nav-desk nav-account">${icon('user')}<span>Account</span></a><a href="#/settings" data-tab="settings" class="nav-desk">${icon('settings')}<span>Settings</span></a>`;
 }
 function setNav(tab) {
   $('#nav').querySelectorAll('a[data-tab]').forEach((a) => { a.classList.toggle('on', a.dataset.tab === tab); a.toggleAttribute('aria-current', a.dataset.tab === tab); });

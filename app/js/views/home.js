@@ -5,6 +5,7 @@ import { app, defineActions } from '../core.js';
 import { openProgress, planLine } from '../flows.js';
 import { syncState, cloudState } from '../sync.js';
 import { dueWords } from './vocab.js';
+import { todaysHighlights } from '../review.js';
 
 /** Account button: your initial when signed in, a person icon when not. */
 export function accountBtn() {
@@ -140,6 +141,8 @@ export default {
       </a>` : ''}
 
       ${loans.length ? `<section class="section rise" style="--i:3"><div class="loan-strip">${loans.map((b) => { const d = Math.round((pdate(b.dueDate) - pdate(t)) / 864e5); return `<a href="#/planner/loans" class="loan-chip ${d < 0 ? 'late' : d <= 3 ? 'soon' : ''}">${icon('bank')}<span><b>${esc(b.title)}</b> ${d < 0 ? `overdue by ${plural(-d, 'day')}` : d === 0 ? 'due today' : `due in ${plural(d, 'day')}`}</span></a>`; }).join('')}</div></section>` : ''}
+
+      ${(() => { const h = todaysHighlights(); return h.length ? `<button class="vocab-nudge hl-nudge rise" style="--i:3" data-act="hlReview"><span class="vn-ic">${icon('quote')}</span><span class="grow"><b>Today’s highlights</b><small class="muted d-block">${plural(h.length, 'quote')} from your books to look back on. Swipe through in a minute.</small></span>${icon('next')}</button>` : ''; })()}
 
       ${dueWords().length ? `<a class="vocab-nudge rise" style="--i:3" href="#/planner/words"><span class="vn-ic">${icon('bookOpen')}</span><span class="grow"><b>${plural(dueWords().length, 'word')} to review</b><small class="muted d-block">Words you looked up while reading. A minute of flashcards keeps them.</small></span>${icon('next')}</a>` : ''}
 

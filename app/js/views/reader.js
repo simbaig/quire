@@ -87,6 +87,21 @@ function relFonts(doc) {
   for (const el of doc.querySelectorAll('[style*="font"]')) relSizes(el.style);
 }
 
+/** The space above and below the text. Phones use the whole screen: just clear of the camera cutout and the gesture bar. */
+function safeInsets() {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(p);
+  const cs = getComputedStyle(p), out = [parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0];
+  p.remove();
+  return out;
+}
+function pageMargin() {
+  if (innerWidth >= 700 && innerHeight >= 560) return 52;
+  const [top, bottom] = safeInsets();
+  return Math.round(Math.max(top, bottom) + 22);
+}
+
 const layoutKey = () => `${document.documentElement.dataset.theme || ''}|${JSON.stringify(rs())}`;
 function applyLayout() {
   if (!R || !R.view || !R.view.renderer) return;
@@ -111,7 +126,7 @@ function applyLayout() {
   if (R.fixed) { r.setAttribute('zoom', st.zoom === 'fit-width' ? 'fit-width' : 'fit-page'); return; }
   const [gap, width] = MARGINS[st.margin] || MARGINS.m;
   r.setAttribute('flow', st.flow);
-  r.setAttribute('margin', '52px');
+  r.setAttribute('margin', `${pageMargin()}px`);
   r.setAttribute('gap', `${gap}%`);
   r.setAttribute('max-inline-size', `${width}px`);
   r.setAttribute('max-column-count', st.cols === 'one' ? '1' : '2');
@@ -1240,7 +1255,7 @@ export default {
       R.tick = Date.now();
     };
     document.addEventListener('visibilitychange', R.onVis);
-    R.onResize = () => hideSelBar();
+    R.onResize = () => { hideSelBar(); const r = R && !R.fixed && R.view && R.view.renderer; if (r && r.getAttribute('margin') !== `${pageMargin()}px`) r.setAttribute('margin', `${pageMargin()}px`); };
     addEventListener('resize', R.onResize);
     keepAwake();
     openBook(root, b).catch((e) => { console.error(e); status('<p>Something went wrong opening this book.</p>'); });

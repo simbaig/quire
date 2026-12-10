@@ -15,7 +15,7 @@ export const THEMES = [
 ];
 
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
 
 export default {
   title: 'Settings',

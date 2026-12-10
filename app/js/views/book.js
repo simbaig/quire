@@ -119,6 +119,17 @@ function stateCard(b) {
   </section>`;
 }
 
+/* the page in tabs: what you see first, your notes, your sessions, the details. The tab you're on is kept per book. */
+const TABS = [['overview', 'Overview'], ['notes', 'Notes'], ['sessions', 'Sessions'], ['details', 'Details']];
+const tabFor = new Map();
+
+/** While you're reading the book, "Update pages" stays at the bottom of the screen. */
+function dock(b) {
+  if (b.status !== 'reading') return '';
+  const tot = total(b), audio = isAudio(b);
+  return `<div class="b-dock" role="region" aria-label="Your progress"><span class="grow"><b>${tot ? (audio ? `${fmtMin(b.progress)} of ${fmtMin(tot)}` : `Page ${b.progress || 0} of ${tot}`) : 'Reading now'}</b><small class="muted">${tot ? `${pct(b)}% read` : 'Add the page count in Details'}</small></span>${b.ebook ? `<a class="btn sm" href="#/read/${b.id}">${icon('bookOpen')}<span class="hide-xs">Read</span></a>` : ''}<button class="btn sm btn-primary" data-act="bkProgress">${icon('bookmark')} Update pages</button></div>`;
+}
+
 export default {
   title: 'Book',
   render({ params: [id] }) {
@@ -129,8 +140,9 @@ export default {
     const sess = S.sessions.filter((s) => s.bookId === b.id).sort((a, c) => c.date.localeCompare(a.date) || c.t - a.t);
     const quotes = (b.notes || []).slice().reverse();
     const showSpice = b.spice || (b.genres || []).some((g) => /roman/i.test(g));
+    const tab = tabFor.get(b.id) || 'overview';
 
-    return `<div class="page book-page" data-book="${b.id}">
+    return `<div class="page book-page ${b.status === 'reading' ? 'has-dock' : ''}" data-book="${b.id}">
     <section class="b-hero rise" style="--c:${bookColor(b)}">
       <div class="b-hero-bg" ${b.cover ? `style="background-image:url('${esc(b.cover)}')"` : ''}></div>
       <div class="b-top">
@@ -159,9 +171,11 @@ export default {
       </div>
     </section>
 
+    <nav class="b-tabs" role="tablist" aria-label="Book sections">${TABS.map(([k, l]) => `<button role="tab" class="b-tab ${tab === k ? 'on' : ''}" aria-selected="${tab === k}" data-act="bkTab" data-v="${k}">${l}${k === 'notes' && quotes.length ? ` <span class="n">${quotes.length}</span>` : ''}${k === 'sessions' && sess.length ? ` <span class="n">${sess.length}</span>` : ''}</button>`).join('')}</nav>
+    <div class="b-panels" data-panels>
+      <div class="b-panel" data-panel="overview" role="tabpanel" aria-label="overview" ${tab === 'overview' ? '' : 'hidden'}>
     ${editionsCard(b)}
     ${stateCard(b)}
-
     <div class="b-grid">
       <section class="card rise" style="--i:3">
         <div class="card-h"><h3>Rating & feelings</h3>${b.rating ? `<span class="muted sm">${b.rating} / 5</span>` : ''}</div>
@@ -181,29 +195,36 @@ export default {
       </section>
     </div>
 
+      </div>
+      <div class="b-panel" data-panel="notes" role="tabpanel" aria-label="notes" ${tab === 'notes' ? '' : 'hidden'}>
     <section class="card rise" style="--i:5">
       <div class="card-h"><h3>${icon('quote')} Quotes & thoughts</h3><span class="row gap-s"><span class="muted sm">${plural(quotes.length, 'entry', 'entries')}</span>${quotes.length || (b.words || []).length ? `<button class="btn sm btn-ghost" data-act="bkExportNotes" data-tip="Copy or download as Markdown">${icon('download')} Export</button>` : ''}</span></div>
       <div class="note-add">
         <div class="seg sm" data-notetype><button class="on" data-act="bkNoteType" data-v="quote">Quote</button><button data-act="bkNoteType" data-v="thought">Thought</button></div>
         <textarea class="input" rows="2" data-note placeholder="Type a line you loved…"></textarea>
-        <div class="row gap-s"><input class="input pg-in" type="number" inputmode="numeric" data-notepage placeholder="${audio ? 'min' : 'page'}" aria-label="Page"><button class="btn btn-primary" data-act="bkAddNote">${icon('plus')} Save</button></div>
+        <div class="row gap-s"><input class="input pg-in" type="number" inputmode="numeric" data-notepage placeholder="${audio ? 'min' : 'page'}" aria-label="Page"><button class="btn" data-act="snapQuote" data-id="${b.id}" aria-label="Snap a quote from the page" data-tip="Snap a quote from the page">${icon('camera')}<span class="hide-sm">Snap</span></button><button class="btn btn-primary" data-act="bkAddNote">${icon('plus')} Save</button></div>
       </div>
-      <div class="notes">${quotes.map((n) => `<figure class="note ${n.type}${n.color ? ' hl' : ''}" ${n.color ? `style="--hl:${hlColor(n)}"` : ''}><button class="x" data-act="bkDelNote" data-id="${n.id}" aria-label="Delete">${icon('x')}</button>${n.type === 'quote' ? `<blockquote>${esc(n.text)}</blockquote>` : `<p class="hand">${esc(n.text)}</p>`}${n.note ? `<p class="note-thought">${esc(n.note)}</p>` : ''}<figcaption>${n.page ? `${audio ? 'min' : 'p.'} ${esc(n.page)} · ` : ''}${fmtDate(n.date)}${n.chapter ? ` · ${esc(n.chapter)}` : ''}${n.kindle ? ' · Kindle' : ''}${n.cfi ? `<span class="note-acts">${b.ebook ? `<button class="link-sm" data-act="bkReadAt" data-id="${n.id}">Open in book</button>` : ''}<button class="link-sm" data-act="bkNoteEdit" data-id="${n.id}">${n.note ? 'Edit note' : 'Add note'}</button></span>` : ''}</figcaption></figure>`).join('')}</div>
+      <div class="notes">${quotes.map((n) => `<figure class="note ${n.type}${n.color ? ' hl' : ''}" ${n.color ? `style="--hl:${hlColor(n)}"` : ''}><button class="x" data-act="bkDelNote" data-id="${n.id}" aria-label="Delete">${icon('x')}</button>${n.type === 'quote' ? `<blockquote>${esc(n.text)}</blockquote>` : `<p class="hand">${esc(n.text)}</p>`}${n.note ? `<p class="note-thought">${esc(n.note)}</p>` : ''}<figcaption>${n.fav ? '<span class="fav-mark" aria-label="Favourite">♥</span> ' : ''}${n.page ? `${audio ? 'min' : 'p.'} ${esc(n.page)} · ` : ''}${fmtDate(n.date)}${n.chapter ? ` · ${esc(n.chapter)}` : ''}${n.kindle ? ' · Kindle' : ''}${n.cfi ? `<span class="note-acts">${b.ebook ? `<button class="link-sm" data-act="bkReadAt" data-id="${n.id}">Open in book</button>` : ''}<button class="link-sm" data-act="bkNoteEdit" data-id="${n.id}">${n.note ? 'Edit note' : 'Add note'}</button></span>` : ''}</figcaption></figure>`).join('')}</div>
     </section>
 
-    <div class="b-grid">
+    <div class="b-grid one">
       <section class="card rise" style="--i:6">
         <div class="card-h"><h3>Characters</h3></div>
         <div class="chars">${(b.characters || []).map((c, i) => `<div class="char"><span class="av" style="--h:${(i * 67) % 360}">${esc((c.name || '?')[0])}</span><span class="grow"><b>${esc(c.name)}</b><small class="muted">${esc(c.note)}</small></span><button class="icon-btn sm" data-act="bkDelChar" data-i="${i}" aria-label="Remove">${icon('x')}</button></div>`).join('') || '<p class="muted sm">Keep track of who\'s who.</p>'}</div>
         <div class="char-add"><input class="input" data-charname placeholder="Name"><input class="input" data-charnote placeholder="Who are they?"><button class="icon-btn" data-act="bkAddChar" aria-label="Add character">${icon('plus')}</button></div>
       </section>
 
+    </div>
+      </div>
+      <div class="b-panel" data-panel="sessions" role="tabpanel" aria-label="sessions" ${tab === 'sessions' ? '' : 'hidden'}>
+    <div class="b-grid one">
       <section class="card rise" style="--i:7">
         <div class="card-h"><h3>Reading sessions</h3><span class="muted sm">${fmtMin(sum(sess, (s) => s.minutes))}</span></div>
-        ${sess.length ? `<div class="sess-list">${sess.slice(0, 30).map((s) => `<div class="sess"><span class="sess-d">${fmtDate(s.date, false)}</span><span class="grow">${s.minutes ? `<b>${fmtMin(s.minutes)}</b>` : ''}${s.pages ? ` · ${s.pages} pages` : ''}${s.to ? ` <span class="muted">→ ${audio ? fmtMin(s.to) : `p. ${s.to}`}</span>` : ''}${s.note ? `<small class="muted d-block">${esc(s.note)}</small>` : ''}</span>${s.mood ? `<span class="sess-m">${s.mood}</span>` : ''}<button class="icon-btn sm" data-act="bkDelSession" data-id="${s.id}" aria-label="Delete session">${icon('trash')}</button></div>`).join('')}</div>` : '<p class="muted sm">Sessions appear here when you update progress or use the reading timer.</p>'}
+        ${sess.length ? `<div class="sess-list">${sess.slice(0, 30).map((s) => `<div class="sess"><span class="sess-d">${fmtDate(s.date, false)}</span><span class="grow">${s.minutes ? `<b>${fmtMin(s.minutes)}</b>` : ''}${s.pages ? ` · ${s.pages} pages` : ''}${s.to ? ` <span class="muted">→ ${audio ? fmtMin(s.to) : `p. ${s.to}`}</span>` : ''}${s.note ? `<small class="muted d-block">${esc(s.note)}</small>` : ''}</span>${s.mood ? `<span class="sess-m">${s.mood}</span>` : ''}<button class="icon-btn sm" data-act="bkDelSession" data-id="${s.id}" aria-label="Delete session">${icon('trash')}</button></div>`).join('')}</div>` : '<p class="muted sm">Sessions appear here when you update progress or log reading in the Planner.</p>'}
       </section>
     </div>
-
+      </div>
+      <div class="b-panel" data-panel="details" role="tabpanel" aria-label="details" ${tab === 'details' ? '' : 'hidden'}>
     <section class="card rise" style="--i:8">
       <div class="card-h"><h3>Details</h3></div>
       <div class="form-grid">
@@ -240,9 +261,14 @@ export default {
       <button class="btn" data-act="bkCover">${icon('image')} Change cover</button>
       <button class="btn btn-ghost danger-t" data-act="bkDelete">${icon('trash')} Delete book</button>
     </div>
+      </div>
+    </div>
+    ${dock(b)}
     </div>`;
   },
   mount(root) {
+    const panels = root.querySelector('[data-panels]');
+    if (panels) swipeTabs(panels);
     const hero = root.querySelector('.b-hero'), bk = root.querySelector('.book3d');
     if (!hero || !bk || !matchMedia('(hover: hover)').matches) return;
     hero.addEventListener('pointermove', (e) => {
@@ -253,6 +279,47 @@ export default {
     hero.addEventListener('pointerleave', () => { bk.style.removeProperty('--by'); bk.style.removeProperty('--bx'); });
   },
 };
+
+/** Show one tab. dir: 1 = came from the right (swiped left), -1 = from the left, 0 = no slide. */
+function showTab(k, dir = 0) {
+  const page = document.querySelector('.book-page');
+  if (!page || !TABS.some(([x]) => x === k)) return;
+  tabFor.set(page.dataset.book, k);
+  page.querySelectorAll('.b-tab').forEach((t) => {
+    const on = t.dataset.v === k;
+    t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on));
+    if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  page.querySelectorAll('.b-panel').forEach((p) => {
+    const on = p.dataset.panel === k;
+    p.hidden = !on;
+    p.classList.remove('slide-l', 'slide-r');
+    if (on && dir) { void p.offsetWidth; p.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
+  });
+  // scrolled down past the tabs: start the new tab at its top, just under them
+  const bar = page.querySelector('.b-tabs'), stick = parseFloat(getComputedStyle(bar).top) || 0, top = bar.getBoundingClientRect().top;
+  if (top <= stick + 1) scrollTo({ top: scrollY + top - stick, behavior: 'instant' });
+}
+/** On a touch screen, swipe sideways across the page to move between tabs. */
+function swipeTabs(el) {
+  let s = null;
+  el.addEventListener('pointerdown', (e) => {
+    s = null;
+    if (e.pointerType === 'mouse' || !e.isPrimary) return;
+    if (e.target.closest('input, textarea, select, [data-stars], [data-spice], .chips.scroll, .range')) return;
+    s = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }, { passive: true });
+  el.addEventListener('pointercancel', () => { s = null; });
+  el.addEventListener('pointerup', (e) => {
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, quick = Date.now() - s.t < 900;
+    s = null;
+    if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const cur = TABS.findIndex(([k]) => k === (tabFor.get(document.querySelector('.book-page')?.dataset.book) || 'overview'));
+    const next = TABS[cur + (dx < 0 ? 1 : -1)];
+    if (next) showTab(next[0], dx < 0 ? 1 : -1);
+  });
+}
 
 /* hold a genre chip (or right-click it) to remove that genre from the list */
 let genreHeld = false, holdT = 0;
@@ -277,6 +344,10 @@ document.addEventListener('contextmenu', (e) => {
 
 defineActions({
   back() { if (history.length > 1) history.back(); else app.go('#/library'); },
+  bkTab(el) {
+    const cur = TABS.findIndex(([k]) => k === (tabFor.get(bookOf(el)?.id) || 'overview')), to = TABS.findIndex(([k]) => k === el.dataset.v);
+    showTab(el.dataset.v, to === cur ? 0 : to > cur ? 1 : -1);
+  },
   bkFav(el) { const b = bookOf(el); b.favorite = !b.favorite; touch(b); el.classList.toggle('on', b.favorite); if (b.favorite) burst(el); },
   bkSpin(el) { el.classList.remove('spin'); void el.offsetWidth; el.classList.add('spin'); setTimeout(() => el.classList.remove('spin'), 1300); },
   bkStatus(el) {

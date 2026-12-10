@@ -19,7 +19,26 @@ Open that link on your phone:
 - **Android (Chrome)**: menu ⋮ → *Install app* (or *Add to Home screen*).
 - **iPhone (Safari)**: Share button → *Add to Home Screen*.
 
-It opens full-screen with its own icon and works offline.
+It works offline and, on Android, opens truly full screen, with the status bar and navigation bar hidden
+(swipe from the top or bottom edge to bring them back). If you installed Quire before this, remove it from
+the home screen and install it again to get full screen straight away. iPhones don't let installed web apps
+hide the status bar, so there Quire draws behind it instead.
+
+Long-press the Quire icon for shortcuts: **Update pages**, **Continue reading**, **Snap a quote** and
+**Add a book**.
+
+## Quick actions
+
+- **The + button** opens a quick menu: update pages for the books you're reading, continue the ebook,
+  add a quote, scan a barcode (where the browser supports it) or add a book. On a computer press **N**.
+- **Snap a quote:** photograph a page of a paper book, tap the lines you want and save them as a quote.
+  The page number is picked up from the photo when it's printed on the page. The text is read on your
+  device with [Tesseract.js](https://github.com/naptha/tesseract.js) (downloaded the first time you use
+  it); the photo is never saved or uploaded. Also on each book's Notes tab.
+- **Hold a cover** anywhere (or right-click it on a computer) to change its shelf, rate it, update pages,
+  open the ebook or add a quote without opening the book.
+- **Today's highlights:** five of your saved quotes and highlights come back each day as cards on Home
+  (also Planner → Highlight review). Swipe for the next one, ask for one less often, or favourite it.
 
 ## Accounts and sync
 
@@ -47,6 +66,9 @@ first time you open the book elsewhere.
 
 ### In the reader
 
+- **On a phone:** tap either side to turn the page and the middle to show or hide the bars. A quick tap
+  never selects text; hold a word to highlight it or look it up. The text uses the whole screen, with just
+  enough space for the camera cutout.
 - **Turning pages on a computer:** click the left or right side of the page (the middle shows or hides
   the bars), scroll with a mouse wheel or trackpad (one notch or one swipe is one page), or use the
   keyboard. A double-click on a word selects it without turning the page.
@@ -104,7 +126,7 @@ The reader is built on [foliate-js](https://github.com/johnfactotum/foliate-js) 
 |---|---|
 | Home | Currently-reading carousel with one-tap page updates, progress and time left, reading streak, today's minutes ring, yearly goal pace, up next, library due dates, quote of the day, recently finished |
 | Library | 3D bookshelf (spines coloured from each cover), cover gallery, spreadsheet-style tracker; shelves for Reading / Up next / Finished / Wishlist / Paused / DNF; search; filters by genre, rating, year, format, source, mood; rainbow sort |
-| Book page | Floating 3D book, one-tap shelf changes, add your own genres, formats and sources right where you pick them, progress ring, half-star ratings, spice level, pace, moods, review journal, quotes & thoughts, characters, reading history, series, source, price, dates, library due date, rereads, content warnings, custom cover |
+| Book page | Tabs for Overview, Notes, Sessions and Details (swipe between them on a phone), an **Update pages** bar pinned at the bottom while you're reading it, floating 3D book, one-tap shelf changes, add your own genres, formats and sources right where you pick them, progress ring, half-star ratings, spice level, pace, moods, review journal, quotes & thoughts, characters, reading history, series, source, price, dates, library due date, rereads, content warnings, custom cover |
 | Planner | Reading calendar (finish-day covers and reading heat), monthly wrap-up with book of the month, monthly TBR, reading bingo, TBR jar with prompt cards, wishlist with prices, priority and monthly book budget, library loans, series tracker, quote journal, reading log |
 | Stats | Goal ring, pages, hours, average rating, streaks, pages per hour, money spent, books/pages per month, genres, formats, moods, ratings, pace, reading heatmap, highlights |
 | What should I read? | **Match my mood**: pick how you want to feel, plus length and format, and get ranked picks from your own TBR with the reasons ("you loved Pride and Prejudice", "short", "library copy due soon"). **Discover new**: more from authors you rated highly, popular books in your favourite genres, and what's trending, skipping books you already own. Add to Up next or Wishlist in one tap |
