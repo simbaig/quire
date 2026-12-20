@@ -2,7 +2,7 @@
 import { S, touchSettings, estimateMinutes, addBook, logProgress, setStatus, total, isAudio, today, findDuplicate, finishedWith, thisYear, daysBetween, save, statusLabel, touch, planFor, addDays, challengeProgress, ruleMatches } from './store.js';
 import { openSheet, coverHTML, icon, esc, stars, spice, toast, confetti, fmtMin, fileToDataURL, plural, fmtDate } from './ui.js';
 import { app } from './core.js';
-import { extractColor, guessGenres } from './api.js';
+import { extractColor, guessGenres, findCovers } from './api.js';
 
 export const STATUS_ICON = { reading: 'bookOpen', tbr: 'bookmark', finished: 'check', wishlist: 'tag', paused: 'pause', dnf: 'x' };
 /** small coloured status label: dot + text */
@@ -186,14 +186,32 @@ export function pickBook({ title = 'Choose a book', filter = () => true, onPick,
 /* ---------- change cover ---------- */
 export function changeCover(b) {
   openSheet({
-    title: 'Change cover', cls: 'small',
+    title: 'Change cover', cls: 'cover-pick',
     body: `
+    <div class="label">Other editions</div>
+    <div class="cp-grid" data-k="grid" aria-busy="true">${'<span class="cp-skel"></span>'.repeat(8)}</div>
+    <p class="muted xs mt-s" data-k="note">Looking up covers on Google Books and Open Library…</p>
+    <div class="label mt">Or use your own</div>
     <label class="btn wide">${icon('upload')} Upload an image<input type="file" accept="image/*" hidden data-k="file"></label>
     <div class="row gap mt-s"><input class="input" data-k="url" placeholder="…or paste an image link"><button class="btn" data-k="use">Use</button></div>
+    <a class="btn btn-ghost wide mt-s" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${b.title} ${(b.author || '').split(',')[0]} book cover`)}">${icon('search')} Search Google Images</a>
     ${b.cover ? `<button class="btn btn-ghost wide mt-s" data-k="rm">${icon('trash')} Remove cover</button>` : ''}`,
     onMount(el, api) {
       const q = (k) => el.querySelector(`[data-k="${k}"]`);
       const apply = async (src) => { b.cover = src; b.coverAlt = ''; b.coverHD = ''; b.color = ''; touch(b); api.close(); app.refresh(); await colorize(b); app.refresh(); toast('Cover updated', 'image'); };
+      // covers of other editions, tap one to use it
+      findCovers(b).then(({ covers, googleOff }) => {
+        const grid = q('grid'), note = q('note');
+        if (!grid) return;
+        grid.removeAttribute('aria-busy');
+        const cur = [b.cover, b.coverHD].filter(Boolean);
+        grid.innerHTML = covers.length ? covers.map((c, i) => `<button class="cp-item ${cur.includes(c.src) ? 'on' : ''}" data-i="${i}" aria-label="Use this cover${c.label ? `: ${esc(c.label)}` : ''}" title="${esc([c.from, c.label].filter(Boolean).join(' · '))}">
+          <img src="${esc(c.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" onload="if(this.naturalWidth<12)this.parentNode.remove()">${c.from === 'Google Books' ? '<i class="cp-hd">HD</i>' : ''}</button>`).join('') : '';
+        note.textContent = covers.length
+          ? `Tap one to use it. HD covers come from Google Books and stay sharp in the banner.${googleOff ? ' Google Books is busy right now, so only Open Library covers are shown.' : ''}`
+          : googleOff ? 'No covers found. Google Books is busy right now; try again later, or upload your own below.' : 'No other covers found for this book. Upload your own below.';
+        grid.onclick = (e) => { const it = e.target.closest('.cp-item'); if (it) apply(covers[+it.dataset.i].src); };
+      }).catch(() => { const n = q('note'), g = q('grid'); if (g) g.innerHTML = ''; if (n) n.textContent = "Couldn't look up covers (offline?). Upload your own below."; });
       q('file').onchange = async () => { const f = q('file').files[0]; if (f) apply(await fileToDataURL(f)); };
       q('use').onclick = () => { const u = q('url').value.trim(); if (/^https?:\/\//.test(u)) apply(u); };
       if (q('rm')) q('rm').onclick = () => { b.cover = ''; b.coverAlt = ''; b.coverHD = ''; b.color = ''; touch(b); api.close(); app.refresh(); };

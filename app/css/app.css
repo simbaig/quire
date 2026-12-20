@@ -1738,3 +1738,14 @@ button.tool { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 /* with the stars on, the dark themes go to pure black so the sky reads as space */
 html.starry[data-theme="nothing"] body { background-image: none; }
 html.starry[data-theme="spotify"] { --bg: #000000; }
+
+/* change cover: covers of other editions to pick from */
+.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; margin-top: 8px; max-height: min(46vh, 420px); overflow-y: auto; padding: 2px; }
+.cp-item, .cp-skel { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: var(--card-2); }
+.cp-item { padding: 0; border: 0; cursor: pointer; box-shadow: 0 0 0 1px var(--border); transition: transform .2s var(--ease), box-shadow .2s; }
+.cp-item:hover { transform: translateY(-2px); }
+.cp-item.on { box-shadow: 0 0 0 2px var(--accent); }
+.cp-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cp-hd { position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .72); color: #fff; font: 600 9.5px var(--font-body); letter-spacing: .04em; font-style: normal; }
+.cp-skel { animation: cpPulse 1.2s ease-in-out infinite alternate; }
+@keyframes cpPulse { to { opacity: .45; } }

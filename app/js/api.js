@@ -126,3 +126,37 @@ function tune(r, g, b) {
   const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
   return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 }
+
+/** Other covers for a book: every edition Google Books and Open Library know with a cover, newest
+ *  Google first. Returns { covers: [{ src: url to save, thumb: small url for the picker, from, label }], googleOff }. */
+export async function findCovers(b, { signal } = {}) {
+  const key = (S.settings.gbKey || '').trim();
+  const title = (b.title || '').trim(), author = ((b.author || '').split(',')[0] || '').trim();
+  if (!title) return { covers: [], googleOff: false };
+  const gq = `intitle:${title}${author ? ` inauthor:${author}` : ''}`;
+  const gUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(gq)}&maxResults=40&printType=books${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+  const oUrl = `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}${author ? `&author=${encodeURIComponent(author)}` : ''}&fields=key,cover_i,title&limit=3`;
+  const [g, o] = await Promise.allSettled([key || !googleBlocked ? getJSON(gUrl, signal) : Promise.reject(new Error('skipped')), getJSON(oUrl, signal)]);
+  if (g.status === 'rejected' && /HTTP (429|403)/.test(String(g.reason && g.reason.message)) && !key) googleBlocked = true;
+  const out = [], seen = new Set();
+  const add = (c) => { if (c.src && !seen.has(c.src)) { seen.add(c.src); out.push(c); } };
+  if (g.status === 'fulfilled') {
+    for (const it of g.value.items || []) {
+      const v = it.volumeInfo || {}, t = gCover(v.imageLinks);
+      if (t) add({ src: t, thumb: t, from: 'Google Books', label: [v.publisher, String(v.publishedDate || '').slice(0, 4), (v.language || '').toUpperCase()].filter(Boolean).join(' · ') });
+    }
+  }
+  if (o.status === 'fulfilled') {
+    const works = (o.value.docs || []).filter((d) => d.key).slice(0, 2);
+    for (const d of works) if (d.cover_i) add({ src: `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`, thumb: `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`, from: 'Open Library', label: '' });
+    const eds = await Promise.allSettled(works.map((d) => getJSON(`https://openlibrary.org${d.key}/editions.json?limit=60`, signal)));
+    for (const e of eds) {
+      if (e.status !== 'fulfilled') continue;
+      for (const ed of e.value.entries || []) for (const id of (ed.covers || []).filter((n) => n > 0).slice(0, 1)) {
+        add({ src: `https://covers.openlibrary.org/b/id/${id}-L.jpg`, thumb: `https://covers.openlibrary.org/b/id/${id}-M.jpg`, from: 'Open Library', label: [ed.publishers && ed.publishers[0], (ed.publish_date || '').match(/\d{4}/)?.[0]].filter(Boolean).join(' · ') });
+      }
+    }
+  }
+  if (!out.length && g.status === 'rejected' && o.status === 'rejected') throw new Error('offline');
+  return { covers: out.slice(0, 60), googleOff: g.status === 'rejected' };
+}
