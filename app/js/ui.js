@@ -20,6 +20,7 @@ const P = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   back: '<path d="m15 18-6-6 6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/>',
@@ -118,6 +119,12 @@ export function coverHTML(b, cls = '') {
   const gen = `<div class="gen-cover"><span class="gc-t">${esc(b.title || 'Untitled')}</span><span class="gc-o"></span><span class="gc-a">${esc((b.author || '').split(',')[0])}</span></div>`;
   const img = b.cover ? `<img src="${esc(b.cover)}" alt="" loading="lazy" decoding="async" data-fallback ${b.coverAlt ? `data-alt="${esc(b.coverAlt)}"` : ''} referrerpolicy="no-referrer">` : '';
   return `<div class="cover ${cls}" style="--c:${bookColor(b)}">${gen}${img}<i class="shine"></i></div>`;
+}
+/** The sharpest version of a cover we can ask for: Google Books scales up to the width we ask (fife); Open Library's -L is its largest. */
+export function hdCover(u = '') {
+  if (/^https?:\/\/books\.google\.[a-z.]+\/books\/content\?/.test(u)) return `${u.replace(/&fife=[^&]*/, '').replace(/&edge=curl/, '')}&fife=w1600`;
+  if (/covers\.openlibrary\.org\/.*-[SM]\.jpg/.test(u)) return u.replace(/-[SM]\.jpg/, '-L.jpg');
+  return u;
 }
 // Swap broken / blank images for the generated cover underneath.
 const coverFail = (t) => { if (t.dataset.alt) { const a = t.dataset.alt; delete t.dataset.alt; t.src = a; } else t.remove(); };

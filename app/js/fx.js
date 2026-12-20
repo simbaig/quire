@@ -1,50 +1,71 @@
-// Quire — optional floating dust particles + pointer tilt on covers.
+// Quire — optional starry night-sky background + pointer tilt on covers.
 import { reduced, cssVar } from './ui.js';
 import { S } from './store.js';
 
 let restartBg = () => {};
 export function refreshBackground() { restartBg(); }
 
+/* A quiet night sky behind the app: small stars at three depths drift very slowly to one side and
+   breathe in and out, the far ones dimmer and slower. With reduced motion they're drawn once and stay still. */
 export function initBackground() {
   const c = document.getElementById('bg-canvas');
   const ctx = c.getContext('2d');
-  let w = 0, h = 0, parts = [], raf = 0, last = 0, sprite = null;
+  let w = 0, h = 0, stars = [], raf = 0, last = 0, glow = null, rgb = '255,255,255';
+  const DRIFT_X = 3.2, DRIFT_Y = -1.1; // px a second for the nearest stars
 
-  function makeSprite() {
-    const rgb = cssVar('--particle') || '255,220,160';
+  function makeGlow() {
     const s = document.createElement('canvas'); s.width = s.height = 32;
-    const x = s.getContext('2d');
-    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-    g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(0.25, `rgba(${rgb},.55)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    const x = s.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, `rgba(${rgb},.9)`); g.addColorStop(0.18, `rgba(${rgb},.35)`); g.addColorStop(1, `rgba(${rgb},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 32, 32);
-    sprite = s;
+    glow = s;
   }
-  const spawn = (any) => ({ x: Math.random() * w, y: any ? Math.random() * h : h + 12, r: Math.random() * 5 + 3, vy: -(Math.random() * 0.22 + 0.05), vx: (Math.random() - 0.5) * 0.12, a: Math.random() * 0.5 + 0.18, tw: Math.random() * 6.28, ts: Math.random() * 0.02 + 0.006 });
+  function star() {
+    const z = [0.35, 0.6, 1][Math.random() < 0.55 ? 0 : Math.random() < 0.7 ? 1 : 2]; // most stars are far away
+    return {
+      x: Math.random() * w, y: Math.random() * h, z,
+      r: (Math.random() * 0.55 + 0.35) * (0.6 + z * 0.7),
+      a: (Math.random() * 0.45 + 0.35) * (0.45 + z * 0.55),
+      ph: Math.random() * Math.PI * 2, sp: Math.random() * 0.9 + 0.25, // twinkle phase and speed (radians a second)
+      big: Math.random() < 0.045,
+    };
+  }
   function resize() {
-    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    const dpr = Math.min(2, devicePixelRatio || 1);
     w = innerWidth; h = innerHeight;
-    c.width = w * dpr; c.height = h * dpr;
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(56, (w * h) / 24000));
-    parts = Array.from({ length: n }, () => spawn(true));
+    const n = Math.round(Math.max(70, Math.min(260, (w * h) / 5200)));
+    stars = Array.from({ length: n }, star);
   }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    if (t - last < 33) return; // ~30fps is plenty
-    last = t;
+  function draw(t, dt) {
     ctx.clearRect(0, 0, w, h);
-    for (const p of parts) {
-      p.tw += p.ts; p.x += p.vx + Math.sin(p.tw) * 0.15; p.y += p.vy;
-      if (p.y < -12 || p.x < -12 || p.x > w + 12) Object.assign(p, spawn(false));
-      ctx.globalAlpha = p.a * (0.55 + 0.45 * Math.sin(p.tw * 2));
-      ctx.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    ctx.fillStyle = `rgb(${rgb})`;
+    const sec = t / 1000;
+    for (const s of stars) {
+      s.x += DRIFT_X * s.z * dt; s.y += DRIFT_Y * s.z * dt;
+      if (s.x > w + 4) s.x -= w + 8; else if (s.x < -4) s.x += w + 8;
+      if (s.y < -4) s.y += h + 8; else if (s.y > h + 4) s.y -= h + 8;
+      const tw = 0.55 + 0.45 * Math.sin(sec * s.sp + s.ph);
+      ctx.globalAlpha = s.a * tw;
+      if (s.big) { const g = 9 + s.r * 6; ctx.drawImage(glow, s.x - g / 2, s.y - g / 2, g, g); }
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    if (t - last < 33) return; // ~30 frames a second is plenty for something this slow
+    const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
+    last = t;
+    draw(t, dt);
+  }
   function start() {
-    cancelAnimationFrame(raf);
-    makeSprite(); resize();
-    if (!S.settings.particles || reduced() || document.hidden) { ctx.clearRect(0, 0, w, h); return; }
+    cancelAnimationFrame(raf); last = 0;
+    rgb = cssVar('--particle') || '255,255,255';
+    makeGlow(); resize();
+    if (!S.settings.particles || document.hidden) { ctx.clearRect(0, 0, w, h); return; }
+    if (reduced()) { draw(0, 0); return; } // a still sky
     raf = requestAnimationFrame(frame);
   }
   restartBg = start;

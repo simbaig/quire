@@ -1,6 +1,6 @@
-// Book page — 3D book, status, progress, rating/spice/moods, review, quotes, characters, details, sessions.
+// Book page — cover banner, status, progress, rating/spice/moods, review, quotes, characters, details, sessions.
 import { S, touchSettings, STATUSES, MOODS, PACES, getBook, logProgress, setStatus, readAgain, deleteBook, deleteSession, total, isAudio, pct, timeLeft, daysBetween, today, ym, uid, touch, statusLabel, planFor, createShelf, toggleShelf } from '../store.js';
-import { icon, esc, coverHTML, stars, spice, ring, fmtDate, fmtMin, bookColor, plural, confirmSheet, toast, openSheet, burst, sum, money, emptyState } from '../ui.js';
+import { icon, esc, coverHTML, hdCover, stars, spice, ring, fmtDate, fmtMin, bookColor, plural, confirmSheet, toast, openSheet, burst, sum, money, emptyState } from '../ui.js';
 import { app, defineActions } from '../core.js';
 import { openProgress, celebrateFinish, changeCover, openPlan, planLine, promptName, addToList } from '../flows.js';
 import { ACCEPT, getFile, deleteFile } from '../files.js';
@@ -123,6 +123,30 @@ function stateCard(b) {
 const TABS = [['overview', 'Overview'], ['notes', 'Notes'], ['sessions', 'Sessions'], ['details', 'Details']];
 const tabFor = new Map();
 
+/** How far you are, under the title, while the book is open (reading or paused). */
+function heroProgress(b) {
+  const tot = total(b);
+  if (!tot || !['reading', 'paused'].includes(b.status)) return '';
+  const audio = isAudio(b), p = pct(b), left = timeLeft(b);
+  return `<div class="b-prog"><div class="pbar thin" style="--p:${p}%"><i></i></div><small><span>${audio ? `${fmtMin(b.progress)} of ${fmtMin(tot)}` : `Page ${b.progress || 0} of ${tot}`} · ${p}%</span><span>${p < 100 ? `${left.est ? '~' : ''}${fmtMin(left.min)} left` : 'Done'}</span></small></div>`;
+}
+
+/** The shelf button (opens the list of shelves) and the thing you'd most likely do next. */
+function heroActions(b) {
+  const label = statusLabel(b.status);
+  const shelf = `<button class="btn b-shelf" data-act="bkShelfPick" aria-haspopup="dialog" aria-label="Shelf: ${label}. Change shelf"><i class="dot st-${b.status}"></i>${label}${icon('down')}</button>`;
+  const next = {
+    reading: `<button class="btn btn-primary" data-act="bkProgress">${icon('bookmark')} Update pages</button>`,
+    paused: `<button class="btn btn-primary" data-act="bkStatus" data-status="reading">${icon('play')} Resume</button>`,
+    tbr: `<button class="btn btn-primary" data-act="bkStatus" data-status="reading">${icon('bookOpen')} Start reading</button>`,
+    wishlist: `<button class="btn btn-primary" data-act="bkBought">${icon('check')} I bought it</button>`,
+    dnf: `<button class="btn btn-primary" data-act="bkStatus" data-status="reading">${icon('repeat')} Try again</button>`,
+  }[b.status] || '';
+  const read = b.ebook && ['reading', 'paused'].includes(b.status) ? `<a class="icon-btn b-read" href="#/read/${b.id}" aria-label="Read the ebook" data-tip="Read">${icon('bookOpen')}</a>` : '';
+  const rate = b.status === 'finished' ? `<div class="b-rate">${stars(b.rating, { size: 24, gap: 4, edit: true })}</div>` : '';
+  return `<div class="b-actions">${shelf}${next}${read}${rate}</div>`;
+}
+
 /** While you're reading the book, "Update pages" stays at the bottom of the screen. */
 function dock(b) {
   if (b.status !== 'reading') return '';
@@ -136,15 +160,14 @@ export default {
     const b = getBook(id);
     if (!b) return `<div class="page">${emptyState('alert', 'Book not found', 'It may have been deleted.', '<a class="btn" href="#/library">Back to library</a>')}</div>`;
     const st = S.settings, audio = isAudio(b), tot = total(b);
-    const depth = Math.round(Math.max(16, Math.min(48, (audio ? 300 : tot || 300) / 11)));
     const sess = S.sessions.filter((s) => s.bookId === b.id).sort((a, c) => c.date.localeCompare(a.date) || c.t - a.t);
     const quotes = (b.notes || []).slice().reverse();
     const showSpice = b.spice || (b.genres || []).some((g) => /roman/i.test(g));
     const tab = tabFor.get(b.id) || 'overview';
 
     return `<div class="page book-page ${b.status === 'reading' ? 'has-dock' : ''}" data-book="${b.id}">
-    <section class="b-hero rise" style="--c:${bookColor(b)}">
-      <div class="b-hero-bg" ${b.cover ? `style="background-image:url('${esc(b.cover)}')"` : ''}></div>
+    <section class="b-hero banner rise" style="--c:${bookColor(b)}">
+      <div class="b-banner ${b.cover ? 'has-art' : ''}" aria-hidden="true">${b.cover ? ['bb-fill', 'bb-art'].map((k) => `<img class="${k}" src="${esc(hdCover(b.cover))}" data-alt="${esc(b.cover)}" data-fallback alt="" decoding="async" fetchpriority="high" referrerpolicy="no-referrer">`).join('') : ''}</div>
       <div class="b-top">
         <button class="icon-btn glassy" data-act="back" aria-label="Back">${icon('back')}</button>
         <span class="grow"></span>
@@ -152,22 +175,14 @@ export default {
         <button class="icon-btn glassy" data-act="bkMenu" aria-label="More">${icon('more')}</button>
       </div>
       <div class="b-hero-main">
-        <div class="book3d" style="--d:${depth}px" data-act="bkSpin" title="Tap to spin">
-          <div class="b3"><div class="f">${coverHTML(b)}</div><div class="sp"><span>${esc(b.title)}</span></div><div class="pg"></div><div class="bk"></div></div>
-          <div class="b3-shadow"></div>
-        </div>
         <div class="b-title">
           ${b.series ? `<div class="eyebrow">${esc(b.series)}${b.seriesNo ? ` · book ${esc(b.seriesNo)}${b.seriesTotal ? ` of ${esc(b.seriesTotal)}` : ''}` : ''}</div>` : ''}
           <h1>${esc(b.title)}</h1>
           <div class="b-author">${esc(b.author || 'Unknown author')}</div>
-          <div class="b-meta">
-            ${tot ? `<span>${audio ? fmtMin(tot) : `${tot} pages`}</span>` : ''}<span>${esc(b.format)}</span>${b.year ? `<span>${esc(b.year)}</span>` : ''}${(b.genres || []).map((g) => `<span>${esc(g)}</span>`).join('')}
-          </div>
-          ${b.rating ? `<div class="mt-s">${stars(b.rating, { size: 16, gap: 2 })}</div>` : ''}
+          <div class="b-facts">${[esc(b.format), tot ? (audio ? fmtMin(tot) : `${tot} pages`) : '', esc(b.year || ''), (b.genres || []).map(esc).join(', ')].filter(Boolean).map((x) => `<span>${x}</span>`).join('')}${b.rating && b.status !== 'finished' ? `<span>${stars(b.rating, { size: 13, gap: 1 })}</span>` : ''}</div>
+          ${heroProgress(b)}
+          ${heroActions(b)}
         </div>
-      </div>
-      <div class="status-picker" role="radiogroup" aria-label="Shelf">
-        ${STATUSES.map((s) => `<button class="st-btn ${b.status === s.id ? 'on' : ''}" role="radio" aria-checked="${b.status === s.id}" data-act="bkStatus" data-status="${s.id}"><i class="dot st-${s.id}"></i>${s.label}</button>`).join('')}
       </div>
     </section>
 
@@ -269,14 +284,12 @@ export default {
   mount(root) {
     const panels = root.querySelector('[data-panels]');
     if (panels) swipeTabs(panels);
-    const hero = root.querySelector('.b-hero'), bk = root.querySelector('.book3d');
-    if (!hero || !bk || !matchMedia('(hover: hover)').matches) return;
-    hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect();
-      bk.style.setProperty('--by', `${-32 + ((e.clientX - r.left) / r.width - 0.5) * 40}deg`);
-      bk.style.setProperty('--bx', `${6 - ((e.clientY - r.top) / r.height - 0.5) * 16}deg`);
-    });
-    hero.addEventListener('pointerleave', () => { bk.style.removeProperty('--by'); bk.style.removeProperty('--bx'); });
+    // the pinned progress bar only shows once the hero's own buttons have scrolled away
+    const acts = root.querySelector('.b-actions'), dk = root.querySelector('.b-dock');
+    if (acts && dk && 'IntersectionObserver' in window) {
+      dk.classList.add('away');
+      new IntersectionObserver(([e]) => dk.classList.toggle('away', e.isIntersecting)).observe(acts);
+    }
   },
 };
 
@@ -359,6 +372,14 @@ defineActions({
     app.refresh();
   },
   bkProgress(el) { openProgress(bookOf(el)); },
+  bkShelfPick(el) {
+    const b = bookOf(el);
+    openSheet({
+      title: 'Move to shelf',
+      cls: 'small menu',
+      body: `<div class="menu-list" data-book="${b.id}">${STATUSES.map((s) => `<button class="menu-i ${b.status === s.id ? 'on' : ''}" data-act="bkStatus" data-status="${s.id}" data-close><i class="dot st-${s.id}"></i><span class="grow">${s.label}</span>${b.status === s.id ? icon('check') : ''}</button>`).join('')}</div>`,
+    });
+  },
   planEdit(el) { const b = getBook(el.dataset.id) || bookOf(el); if (b) openPlan(b); },
   bkShelf(el) {
     const b = bookOf(el), sh = S.shelves.find((s) => s.id === el.dataset.v);

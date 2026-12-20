@@ -36,7 +36,7 @@ export default {
           <span class="sw" style="background:${t.c[0]}"><i style="background:${t.c[1]}"></i><i style="background:${t.c[1]}"></i><b style="background:${t.c[2]}"></b></span>
           <span>${t.name}<small>${t.tag}</small></span></button>`).join('')}</div>
         <label class="field check mt"><input type="checkbox" data-setting="motion" data-type="bool" ${st.motion ? 'checked' : ''}> Animations</label>
-        <label class="field check mt-s"><input type="checkbox" data-setting="particles" data-type="bool" ${st.particles ? 'checked' : ''}> Floating dust in the background</label>
+        <label class="field check mt-s"><input type="checkbox" data-setting="particles" data-type="bool" ${st.particles ? 'checked' : ''}> Stars drifting in the background</label>
       </section>
 
       <section class="card rise" style="--i:3">
