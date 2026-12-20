@@ -1734,3 +1734,7 @@ button.tool { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   .b-hero.banner .b-actions > .btn { flex: none; }
 }
 @media (min-width: 960px) { .b-hero.banner { min-height: 500px; padding: 20px 32px 30px; } .b-hero.banner:has(.has-art) .b-hero-main { padding-right: 320px; } .b-banner .bb-art { right: 36px; } }
+
+/* with the stars on, the dark themes go to pure black so the sky reads as space */
+html.starry[data-theme="nothing"] body { background-image: none; }
+html.starry[data-theme="spotify"] { --bg: #000000; }
