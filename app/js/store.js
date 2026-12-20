@@ -65,7 +65,7 @@ function defaults() {
 
 export function bookDefaults() {
   return {
-    id: uid(), title: '', author: '', cover: '', coverAlt: '', color: '', pages: 0, progress: 0,
+    id: uid(), title: '', author: '', cover: '', coverAlt: '', coverHD: '', color: '', pages: 0, progress: 0,
     format: 'Paperback', status: 'tbr', genres: [], tags: [], moods: [], pace: '',
     rating: 0, spice: 0, favorite: false, review: '', notes: [], characters: [], bookmarks: [], words: [],
     series: '', seriesNo: '', seriesTotal: '', source: '', price: '', priority: 2, link: '',

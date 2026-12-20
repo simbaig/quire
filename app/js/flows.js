@@ -193,10 +193,10 @@ export function changeCover(b) {
     ${b.cover ? `<button class="btn btn-ghost wide mt-s" data-k="rm">${icon('trash')} Remove cover</button>` : ''}`,
     onMount(el, api) {
       const q = (k) => el.querySelector(`[data-k="${k}"]`);
-      const apply = async (src) => { b.cover = src; b.coverAlt = ''; b.color = ''; touch(b); api.close(); app.refresh(); await colorize(b); app.refresh(); toast('Cover updated', 'image'); };
+      const apply = async (src) => { b.cover = src; b.coverAlt = ''; b.coverHD = ''; b.color = ''; touch(b); api.close(); app.refresh(); await colorize(b); app.refresh(); toast('Cover updated', 'image'); };
       q('file').onchange = async () => { const f = q('file').files[0]; if (f) apply(await fileToDataURL(f)); };
       q('use').onclick = () => { const u = q('url').value.trim(); if (/^https?:\/\//.test(u)) apply(u); };
-      if (q('rm')) q('rm').onclick = () => { b.cover = ''; b.coverAlt = ''; b.color = ''; touch(b); api.close(); app.refresh(); };
+      if (q('rm')) q('rm').onclick = () => { b.cover = ''; b.coverAlt = ''; b.coverHD = ''; b.color = ''; touch(b); api.close(); app.refresh(); };
     },
   });
 }

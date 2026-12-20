@@ -123,6 +123,38 @@ function stateCard(b) {
 const TABS = [['overview', 'Overview'], ['notes', 'Notes'], ['sessions', 'Sessions'], ['details', 'Details']];
 const tabFor = new Map();
 
+/* The banner shows the sharpest cover it can get. Open Library covers top out around 300–500px, which is
+   blurry at banner size. Google Books serves the same edition's cover at 1600px: we use the Google copy the
+   book already has, or look one up by ISBN. Covers you uploaded or pasted yourself are never swapped. */
+const isGoogle = (u) => /^https?:\/\/books\.google\./.test(u || '');
+const isOpenLib = (u) => /covers\.openlibrary\.org/.test(u || '');
+const hdTried = new Set();
+async function sharpenBanner(root, b) {
+  const imgs = [...root.querySelectorAll('.b-banner img')];
+  const cur = imgs[0];
+  if (!cur || !(isGoogle(b.cover) || isOpenLib(b.cover))) return;
+  if (!cur.complete) await new Promise((r) => { cur.addEventListener('load', r, { once: true }); cur.addEventListener('error', r, { once: true }); });
+  const curW = cur.naturalWidth || 0;
+  if (curW >= 1000) return;
+  let hd = b.coverHD || hdCover([b.cover, b.coverAlt].find(isGoogle) || '');
+  const isbn = String(b.isbn || '').replace(/[-\s]/g, '');
+  if (!hd && /^(\d{9}[\dX]|\d{13})$/i.test(isbn) && !hdTried.has(b.id)) {
+    hdTried.add(b.id);
+    try {
+      const j = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=1${(S.settings.gbKey || "").trim() ? `&key=${encodeURIComponent(S.settings.gbKey.trim())}` : ""}`).then((r) => (r.ok ? r.json() : null));
+      const l = j && j.items && j.items[0] && j.items[0].volumeInfo && j.items[0].volumeInfo.imageLinks;
+      const u = l && (l.thumbnail || l.smallThumbnail);
+      if (u) hd = hdCover(u.replace(/^http:/, 'https:').replace('&edge=curl', ''));
+    } catch (e) { /* offline or over the free limit: keep the cover we have */ }
+  }
+  if (!hd || hd === cur.currentSrc) return;
+  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = hd;
+  try { await im.decode(); } catch (e) { return; }
+  if (im.naturalWidth < curW * 1.3 || !root.isConnected) return;
+  for (const i of imgs) { i.removeAttribute('data-alt'); i.src = hd; }
+  if (b.coverHD !== hd) { b.coverHD = hd; touch(b); }
+}
+
 /** How far you are, under the title, while the book is open (reading or paused). */
 function heroProgress(b) {
   const tot = total(b);
@@ -282,6 +314,8 @@ export default {
     </div>`;
   },
   mount(root) {
+    const bk = getBook(root.querySelector('[data-book]')?.dataset.book || root.dataset?.book);
+    if (bk) sharpenBanner(root, bk);
     const panels = root.querySelector('[data-panels]');
     if (panels) swipeTabs(panels);
     // the pinned progress bar only shows once the hero's own buttons have scrolled away

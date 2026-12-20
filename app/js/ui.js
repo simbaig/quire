@@ -298,7 +298,7 @@ export function burst(el, chars = ['♥']) {
 }
 
 /* resize an uploaded image into a small JPEG data URL */
-export function fileToDataURL(file, max = 420) {
+export function fileToDataURL(file, max = 1000) {
   return new Promise((res, rej) => {
     const r = new FileReader();
     r.onload = () => {
@@ -307,7 +307,7 @@ export function fileToDataURL(file, max = 420) {
         const k = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', 0.84));
+        res(c.toDataURL('image/jpeg', 0.86));
       };
       img.onerror = rej; img.src = r.result;
     };
